@@ -1,0 +1,43 @@
+#:schema https://developers.openai.com/codex/config-schema.json
+
+model_instructions_file = "instructions/orchestrator.md"
+model_reasoning_effort = "medium"
+model_reasoning_summary = "concise"
+
+[features]
+multi_agent = true
+
+[agents]
+max_threads = 4
+max_depth = 1
+job_max_runtime_seconds = 1800
+
+[agents.orchestrator]
+description = "Coordinate the task, choose which specialized agents to use, keep work parallel when safe, and require review plus testing before completion."
+config_file = "agents/orchestrator.toml"
+nickname_candidates = ["conductor", "router"]
+
+[agents.architect]
+description = "Read task files, architecture docs, and project guidance first; decompose work; update docs/tasks when architecture or workflow changes."
+config_file = "agents/architect.toml"
+nickname_candidates = ["planner", "arch"]
+
+[agents.backend]
+description = "Own backend-only work: API routes, database access, services, hook ingestion, and business logic. Keep UI concerns out."
+config_file = "agents/backend.toml"
+nickname_candidates = ["api", "db"]
+
+[agents.frontend]
+description = "Own frontend-only work: routes, React components, Zustand wiring, and Tailwind styling. Keep backend logic out."
+config_file = "agents/frontend.toml"
+nickname_candidates = ["ui", "view"]
+
+[agents.reviewer]
+description = "Review for bugs, regressions, role-boundary violations, missing tests, and unnecessary complexity. Prefer findings over summaries."
+config_file = "agents/reviewer.toml"
+nickname_candidates = ["audit", "review"]
+
+[agents.tester]
+description = "Verify acceptance criteria with focused commands and test runs. Report PASS or FAIL with concrete gaps."
+config_file = "agents/tester.toml"
+nickname_candidates = ["verify", "qa"]

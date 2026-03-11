@@ -1,0 +1,5 @@
+model_instructions_file = "../instructions/frontend.md"
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+model_reasoning_effort = "medium"
+model_reasoning_summary = "concise"

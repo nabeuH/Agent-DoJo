@@ -9,6 +9,8 @@ Any assistant should:
 - **Follow role boundaries**
 - **Keep changes small, tested, and aligned with existing architecture**
 
+Native Codex project config now lives in `.codex/`. That config mirrors the role model in this file so Codex experimental multi-agent workflows can use the same boundaries directly.
+
 ---
 
 ## 1. Context Priority For Any Agent
@@ -223,3 +225,35 @@ Even if your tool cannot literally spawn multiple agents, a single assistant sho
 
 Following this `Agents.md` should make your experience consistent across Claude, Gemini, Cursor, or any other AI coding assistant.
 
+---
+
+## 7. Codex Native Multi-Agent Setup
+
+This repository now includes a project-scoped Codex config in `.codex/config.toml`.
+
+It defines native Codex roles for:
+
+- `orchestrator`
+- `architect`
+- `backend`
+- `frontend`
+- `reviewer`
+- `tester`
+
+Role mapping is intentionally aligned with the workflow above:
+
+- `architect` and `reviewer` are read-only
+- `backend` and `frontend` are workspace-write
+- `tester` is workspace-write so it can run verification commands
+
+Repo-specific worktree note:
+
+- this project stores SQLite data in `data/dashboard.db`, and `/data` is gitignored
+- Codex worktrees may therefore need setup before they can run reliably
+- helper scripts live in `.codex/scripts/` for worktree setup, dev server startup, unit tests, and E2E runs
+
+Recommended worktree setup script:
+
+```bash
+.codex/scripts/setup-worktree.sh
+```

@@ -1,0 +1,5 @@
+model_instructions_file = "../instructions/reviewer.md"
+approval_policy = "never"
+sandbox_mode = "read-only"
+model_reasoning_effort = "high"
+model_reasoning_summary = "concise"
