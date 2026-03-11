@@ -6,7 +6,7 @@ import { broadcast } from "@/lib/ws";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { session_id, cwd } = body;
+    const { session_id, cwd, transcript_path } = body;
 
     if (!session_id || !cwd) {
       return NextResponse.json(
@@ -17,7 +17,14 @@ export async function POST(request: NextRequest) {
 
     const projectName = path.basename(cwd);
     const startTime = new Date().toISOString();
-    const { session, created } = createSession(session_id, cwd, projectName, startTime);
+    const { session, created } = createSession(
+      session_id,
+      cwd,
+      projectName,
+      startTime,
+      "claude",
+      typeof transcript_path === "string" ? transcript_path : null
+    );
 
     // Only broadcast if this is a genuinely new session, not a duplicate hook fire
     if (created) {

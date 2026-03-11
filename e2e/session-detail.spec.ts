@@ -80,9 +80,44 @@ test.describe("Session Detail Page", () => {
     // Prompt Timeline section heading
     await expect(page.getByRole("heading", { name: "Prompt timeline" })).toBeVisible();
 
+    const conversationSection = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Prompt timeline" }),
+    });
+
     // Prompt text should be visible in the timeline
-    await expect(page.getByText("First E2E prompt")).toBeVisible();
-    await expect(page.getByText("Second E2E prompt")).toBeVisible();
+    await expect(conversationSection.getByText("First E2E prompt")).toBeVisible();
+    await expect(conversationSection.getByText("Second E2E prompt")).toBeVisible();
+  });
+
+  test("shows a compact closed-session summary without overflowing text selectors", async ({
+    page,
+    seedSession,
+    seedPrompt,
+    endSession,
+  }) => {
+    const session = await seedSession();
+    await seedPrompt({
+      sessionId: session.id,
+      text: "Please shorten the closed session summary output so it is easier to scan and stops overflowing the panel.",
+    });
+    await seedPrompt({
+      sessionId: session.id,
+      text: "Summarize the changes.",
+      response:
+        "I condensed the session summary into a shorter digest, preserved the key outcome, and added safer wrapping so long strings stay inside the panel instead of spilling out.",
+    });
+    await endSession({ sessionId: session.id });
+
+    await page.goto(`/sessions/${session.id}`, { waitUntil: "networkidle", timeout: 30000 });
+
+    const summarySection = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Closed-session summary" }),
+    });
+
+    await expect(summarySection.getByRole("heading", { name: "Closed-session summary" })).toBeVisible();
+    await expect(summarySection.getByText("Objective", { exact: true })).toBeVisible();
+    await expect(summarySection.getByText("Outcome", { exact: true })).toBeVisible();
+    await expect(summarySection.getByText(/Please shorten the closed session summary output/)).toBeVisible();
   });
 
   test("shows Ended timestamp for closed sessions", async ({

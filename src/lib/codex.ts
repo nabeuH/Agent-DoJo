@@ -35,6 +35,7 @@ const globalAny = globalThis as unknown as {
   __codexWatcherTimer?: NodeJS.Timeout;
   __codexWatcherRunning?: boolean;
   __codexWatcherPrimed?: boolean;
+  __codexRolloutCache?: Map<string, { size: number; mtimeMs: number; parsed: ParsedCodexThread }>;
 };
 
 function toIsoFromSeconds(epochSeconds: number): string {
@@ -96,6 +97,13 @@ export function parseCodexRollout(
 ): ParsedCodexThread {
   if (!fs.existsSync(rolloutPath)) {
     return { startedAt: fallbackStartTime, prompts: [] };
+  }
+
+  const stat = fs.statSync(rolloutPath);
+  const cache = (globalAny.__codexRolloutCache ??= new Map());
+  const cached = cache.get(rolloutPath);
+  if (cached && cached.size === stat.size && cached.mtimeMs === stat.mtimeMs) {
+    return cached.parsed;
   }
 
   const lines = fs.readFileSync(rolloutPath, "utf8").split("\n").filter(Boolean);
@@ -161,7 +169,14 @@ export function parseCodexRollout(
     }
   }
 
-  return { startedAt, prompts };
+  const parsed = { startedAt, prompts };
+  cache.set(rolloutPath, {
+    size: stat.size,
+    mtimeMs: stat.mtimeMs,
+    parsed,
+  });
+
+  return parsed;
 }
 
 function getCodexThreads(): CodexThreadRow[] {
@@ -232,6 +247,12 @@ async function syncCodexSessions(broadcastChanges: boolean) {
       endTime: active ? null : toIsoFromSeconds(thread.updated_at),
       status: active ? "active" : "closed",
       cliType: "codex",
+      logPath: thread.rollout_path,
+      lastPromptAt: parsed.prompts.at(-1)?.timestamp ?? null,
+      lastResponseAt:
+        [...parsed.prompts]
+          .reverse()
+          .find((prompt) => prompt.response)?.timestamp ?? null,
     });
 
     pruneExternalPrompts(

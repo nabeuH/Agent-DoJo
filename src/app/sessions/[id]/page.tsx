@@ -5,8 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useSessionsStore } from "@/stores/sessions";
 import { PromptTimeline } from "@/components/prompt-timeline";
-import { CliTypeBadge, StatusBadge } from "@/components/status-indicator";
-import { formatDuration, formatTimestamp, type Session } from "@/lib/utils";
+import { CliTypeBadge, HealthBadge, StatusBadge } from "@/components/status-indicator";
+import {
+  buildSessionDigestSummary,
+  formatDuration,
+  formatTimestamp,
+  type Session,
+} from "@/lib/utils";
 import {
   ArrowLeft,
   Hash,
@@ -30,6 +35,7 @@ export default function SessionDetailPage() {
   const storeSession = useSessionsStore((state) =>
     state.sessions.find((s) => s.id === sessionId)
   );
+  const markSessionRead = useSessionsStore((state) => state.markSessionRead);
 
   // Fetch session data on mount
   useEffect(() => {
@@ -50,47 +56,51 @@ export default function SessionDetailPage() {
       }
     }
     fetchSession();
-  }, [sessionId]);
+    markSessionRead(sessionId);
+  }, [sessionId, markSessionRead]);
 
   // Merge store updates into local state for live prompt updates
   useEffect(() => {
-    if (storeSession && session) {
-      setSession((prev) => {
-        if (!prev) return prev;
+    if (!storeSession) return;
 
-        // Merge prompts: start with API-fetched prompts, then add any new ones from the store
-        const prevPrompts = prev.prompts || [];
-        const storePrompts = storeSession.prompts || [];
-        const prevIds = new Set(prevPrompts.map((p) => p.id));
-        const newPrompts = storePrompts.filter((p) => !prevIds.has(p.id));
-        // Also update any existing prompts with new data (e.g., response field)
-        const updatedPrevPrompts = prevPrompts.map((p) => {
-          const storeVersion = storePrompts.find((sp) => sp.id === p.id);
-          return storeVersion ? { ...p, ...storeVersion } : p;
-        });
-        const mergedPrompts = [...updatedPrevPrompts, ...newPrompts];
+    setSession((prev) => {
+      if (!prev) return prev;
 
-        return {
-          ...prev,
-          status: storeSession.status,
-          endTime: storeSession.endTime,
-          promptCount: storeSession.promptCount ?? prev.promptCount,
-          prompts: mergedPrompts,
-        };
+      // Merge prompts: start with API-fetched prompts, then add any new ones from the store
+      const prevPrompts = prev.prompts || [];
+      const storePrompts = storeSession.prompts || [];
+      const prevIds = new Set(prevPrompts.map((p) => p.id));
+      const newPrompts = storePrompts.filter((p) => !prevIds.has(p.id));
+      // Also update any existing prompts with new data (e.g., response field)
+      const updatedPrevPrompts = prevPrompts.map((p) => {
+        const storeVersion = storePrompts.find((sp) => sp.id === p.id);
+        return storeVersion ? { ...p, ...storeVersion } : p;
       });
-    }
-  }, [storeSession, session?.id]);
+      const mergedPrompts = [...updatedPrevPrompts, ...newPrompts];
+
+      return {
+        ...prev,
+        status: storeSession.status,
+        endTime: storeSession.endTime,
+        promptCount: storeSession.promptCount ?? prev.promptCount,
+        prompts: mergedPrompts,
+      };
+    });
+  }, [storeSession]);
 
   // Live duration timer
   useEffect(() => {
-    if (!session) return;
+    const startTime = session?.startTime;
+    const endTime = session?.endTime;
+    const status = session?.status;
+    if (!startTime) return;
 
-    setDuration(formatDuration(session.startTime, session.endTime));
+    setDuration(formatDuration(startTime, endTime));
 
-    if (session.status !== "active") return;
+    if (status !== "active") return;
 
     const interval = setInterval(() => {
-      setDuration(formatDuration(session.startTime, session.endTime));
+      setDuration(formatDuration(startTime, endTime));
     }, 1000);
 
     return () => clearInterval(interval);
@@ -178,6 +188,17 @@ export default function SessionDetailPage() {
       : []),
   ];
 
+  const sessionSummary = buildSessionDigestSummary(session.prompts);
+
+  const handleSessionAction = async (action: "open-directory" | "open-log", target?: string | null) => {
+    if (!target) return;
+    await fetch("/api/session-actions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, target }),
+    });
+  };
+
   return (
     <div className="min-h-screen">
       <main className="page-wrap max-w-6xl">
@@ -202,9 +223,28 @@ export default function SessionDetailPage() {
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <CliTypeBadge cliType={session.cliType} />
                 <StatusBadge status={session.status} />
+                {session.status === "active" && (
+                  <HealthBadge healthState={session.healthState} alertLevel={session.alertLevel} />
+                )}
                 <span className="rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1.5 text-xs font-mono text-zinc-500 dark:border-zinc-800/80 dark:bg-zinc-950/70 dark:text-zinc-500">
                   {session.id}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSessionAction("open-directory", session.cwd)}
+                  className="rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:border-zinc-800/80 dark:bg-zinc-950/70 dark:text-zinc-400"
+                >
+                  Open directory
+                </button>
+                {session.logPath && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSessionAction("open-log", session.logPath)}
+                    className="rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-zinc-600 dark:border-zinc-800/80 dark:bg-zinc-950/70 dark:text-zinc-400"
+                  >
+                    Open logs
+                  </button>
+                )}
               </div>
             </div>
 
@@ -226,6 +266,35 @@ export default function SessionDetailPage() {
             </div>
           </div>
         </section>
+
+        {sessionSummary && (
+          <section className="mt-8 rounded-[28px] border border-zinc-200/80 bg-white/85 p-6 shadow-[0_20px_60px_-45px_rgba(15,23,42,0.28)] dark:border-zinc-900/90 dark:bg-black/75 dark:shadow-[0_24px_80px_-50px_rgba(0,0,0,0.8)]">
+            <div className="section-kicker">Summary</div>
+            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.05em] text-zinc-950 dark:text-zinc-50">
+              Closed-session summary
+            </h2>
+            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+              <div className="rounded-[22px] border border-zinc-200/80 bg-zinc-50/85 p-4 dark:border-zinc-800/90 dark:bg-zinc-900">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">Objective</p>
+                <p className="mt-2 line-clamp-4 overflow-hidden text-sm leading-7 text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">
+                  {sessionSummary.objective}
+                </p>
+              </div>
+              <div className="rounded-[22px] border border-zinc-200/80 bg-zinc-50/85 p-4 dark:border-zinc-800/90 dark:bg-zinc-900">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">Outcome</p>
+                <p className="mt-2 line-clamp-5 overflow-hidden text-sm leading-7 text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">
+                  {sessionSummary.latestOutcome}
+                </p>
+              </div>
+              <div className="rounded-[22px] border border-zinc-200/80 bg-zinc-50/85 p-4 dark:border-zinc-800/90 dark:bg-zinc-900">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">Prompt analytics</p>
+                <p className="mt-2 text-sm leading-7 text-zinc-700 [overflow-wrap:anywhere] dark:text-zinc-200">
+                  {sessionSummary.promptCount} prompts. Last activity at {formatTimestamp(session.lastActivityTime ?? session.startTime)}.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="mt-10 animate-slide-up" style={{ animationDelay: "100ms" }}>
           <div className="mb-5">

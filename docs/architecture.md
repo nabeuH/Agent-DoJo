@@ -1,168 +1,214 @@
-# System Architecture — Claude Code and Codex Session Dashboard
+# System Architecture — Agent Dojo
 
 ## Overview
 
-A real-time monitoring dashboard for Claude Code and Codex CLI sessions. Claude hook scripts fire on session lifecycle events and POST data to the dashboard API. Codex sessions are ingested by a local watcher that reads Codex state and rollout files. Both paths persist to SQLite and broadcast via WebSocket. The Next.js frontend renders live session state.
+Agent Dojo is a real-time operations dashboard for Claude Code and Codex CLI work. It ingests Claude lifecycle hooks and Codex rollout/state files, persists everything in SQLite, broadcasts live changes over WebSocket, and renders operational views in Next.js.
 
-## System Diagram
+The app now covers more than session monitoring:
 
-```
-Claude Code CLI
-  ├── SessionStart hook  ──→  POST /api/hooks/session-start
-  ├── UserPromptSubmit   ──→  POST /api/hooks/prompt-submit
-  └── SessionEnd hook    ──→  POST /api/hooks/session-end
+- live active-session triage
+- archive search and analytics
+- learnings capture and workflow feedback
+- persisted projects and task-board planning
+- workflow snapshot storage for shared agent config
 
-Codex CLI
-  └── Local state + rollout files ──→ Codex watcher (server process)
-                                               │
-                                               ▼
-                                     SQLite + WebSocket broadcast
-                                               │
-                                               ▼
-                                         Browser clients
-```
+## Runtime Flow
 
-## Tech Stack
+### Claude ingestion
 
-| Layer        | Technology                              |
-|--------------|-----------------------------------------|
-| Framework    | Next.js 14 (App Router)                 |
-| Language     | TypeScript                              |
-| Styling      | Tailwind CSS + shadcn/ui                |
-| State        | Zustand                                 |
-| Real-time    | WebSocket (ws library)                  |
-| Database     | SQLite (better-sqlite3)                 |
-| Server       | Custom server.ts (Next.js + WS on 3000) |
-| Hook scripts | Plain Node.js .mjs (zero deps)          |
-| Codex ingest | Local watcher over `~/.codex` state     |
-
-## Project Structure
-
-```
-/Agents_Dashboard
-├── server.ts                  # Custom Next.js + WebSocket server
-├── package.json
-├── tsconfig.json
-├── tailwind.config.ts
-├── next.config.mjs
-├── data/                      # SQLite DB (gitignored)
-├── hooks/                     # Claude Code hook scripts
-│   ├── on-session-start.mjs
-│   ├── on-prompt-submit.mjs
-│   └── on-session-end.mjs
-├── scripts/
-│   └── install-hooks.ts       # Writes hook config to ~/.claude/settings.json
-├── src/
-│   ├── app/
-│   │   ├── layout.tsx         # Root layout (dark mode, fonts)
-│   │   ├── page.tsx           # Redirect to /dashboard
-│   │   ├── dashboard/
-│   │   │   └── page.tsx       # Main dashboard — grid of active sessions
-│   │   ├── sessions/
-│   │   │   └── [id]/
-│   │   │       └── page.tsx   # Session detail — metadata + prompt timeline
-│   │   ├── archive/
-│   │   │   └── page.tsx       # Archive — table of closed sessions
-│   │   └── api/
-│   │       ├── sessions/
-│   │       │   ├── route.ts   # GET all sessions
-│   │       │   └── [id]/
-│   │       │       └── route.ts # GET single session
-│   │       └── hooks/
-│   │           ├── session-start/
-│   │           │   └── route.ts
-│   │           ├── prompt-submit/
-│   │           │   └── route.ts
-│   │           └── session-end/
-│   │               └── route.ts
-│   ├── components/
-│   │   ├── header.tsx
-│   │   ├── session-card.tsx
-│   │   ├── prompt-timeline.tsx
-│   │   ├── session-table.tsx
-│   │   ├── status-indicator.tsx
-│   │   └── search-filter.tsx
-│   ├── lib/
-│   │   ├── db.ts              # SQLite schema + queries
-│   │   ├── ws.ts              # WebSocket singleton + broadcast
-│   │   └── utils.ts           # Shared utilities
-│   ├── stores/
-│   │   └── sessions.ts        # Zustand store
-│   └── hooks/
-│       └── use-websocket.ts   # React hook for WS connection
-├── tests/
-│   ├── db.test.ts
-│   ├── api.test.ts
-│   └── hooks.test.ts
-└── docs/
-    └── architecture.md
+```text
+Claude Code hook scripts
+  -> POST /api/hooks/session-start
+  -> POST /api/hooks/prompt-submit
+  -> POST /api/hooks/prompt-response
+  -> POST /api/hooks/session-end
+  -> POST /api/hooks/mistake-log
+      -> SQLite writes
+      -> WebSocket broadcast
+      -> Browser stores update
 ```
 
-## Data Model
+### Codex ingestion
 
-### Sessions Table
+```text
+~/.codex/state_5.sqlite
+~/.codex/logs_1.sqlite
+rollout JSONL files
+  -> src/lib/codex.ts watcher
+  -> session/prompt sync into SQLite
+  -> WebSocket broadcast
+  -> Browser stores update
+```
 
-| Column      | Type    | Description                        |
-|-------------|---------|------------------------------------|
-| id          | TEXT PK | Session ID from Claude Code        |
-| cwd         | TEXT    | Working directory                  |
-| projectName | TEXT    | Derived from cwd (basename)        |
-| startTime   | TEXT    | ISO 8601 timestamp                 |
-| endTime     | TEXT    | ISO 8601 timestamp (nullable)      |
-| status      | TEXT    | "active" or "closed"               |
-| cliType     | TEXT    | "claude" or "codex"                |
+The Codex watcher caches rollout metadata so unchanged files are not reparsed on every poll.
 
-### Prompts Table
+## Server Model
 
-| Column     | Type    | Description                   |
-|------------|---------|-------------------------------|
-| id         | INTEGER | Auto-increment PK             |
-| sessionId  | TEXT FK | References sessions.id        |
-| text       | TEXT    | Prompt text                   |
-| timestamp  | TEXT    | ISO 8601 timestamp            |
-| externalId | TEXT    | Stable source-specific key    |
-| response   | TEXT    | Assistant response            |
+- `server.ts` starts Next.js and the WebSocket server on the same HTTP server.
+- `src/lib/ws.ts` stores the `WebSocketServer` on `globalThis` so it survives dev hot reloads.
+- `src/lib/codex.ts` starts automatically unless `DISABLE_CODEX_WATCHER=1`.
 
-## API Endpoints
+## Data Storage
 
-| Method | Path                        | Description                |
-|--------|-----------------------------|----------------------------|
-| POST   | /api/hooks/session-start    | Hook: new session started  |
-| POST   | /api/hooks/prompt-submit    | Hook: prompt submitted     |
-| POST   | /api/hooks/session-end      | Hook: session ended        |
-| GET    | /api/sessions               | List sessions (filter by status) |
-| GET    | /api/sessions/[id]          | Get session with prompts   |
+SQLite lives at:
+
+- `data/dashboard.db` by default
+- `DASHBOARD_DB_PATH` when overridden, including Playwright runs
+
+The database layer is centralized in `src/lib/db.ts`.
+
+### Core tables
+
+- `sessions`
+  - lifecycle state for Claude and Codex sessions
+  - stores `cliType`, transcript/log paths, and latest prompt/response timestamps
+- `prompts`
+  - per-session prompt history
+  - supports `externalId` for stable Codex sync
+  - stores assistant `response`
+- `lessons`
+  - agent learnings log
+  - supports `resolved` and `applied`
+  - can store prompt/response context
+
+### Planning and workflow tables
+
+- `projects`
+  - persisted project records for `/projects`
+- `task_board_cards`
+  - shared planning cards for `/task-board`
+- `saved_views`
+  - persisted dashboard saved filters
+- `workflow_snapshots`
+  - app-owned snapshots of shared workflow config from `~/Agents`
+
+## Frontend State
+
+### Sessions
+
+`src/stores/sessions.ts` owns:
+
+- fetched session lists
+- WebSocket connection state
+- last sync time
+- unread response tracking
+
+The dashboard and archive fetch from `/api/sessions` using query filters, while WebSocket messages incrementally update the store.
+
+### Lessons
+
+`src/stores/mistakes.ts` owns:
+
+- lesson list and stats
+- lesson deletion
+- resolved/applied updates
+
+## API Surface
+
+### Session APIs
+
+- `GET /api/sessions`
+  - supports status, search, CLI type, lessons filter, stale filter, awaiting-response filter, prompt-count bounds, and sort mode
+- `GET /api/sessions/[id]`
+  - returns a single session with prompts
+- `GET /api/sessions/[id]/prompts/nearest`
+  - finds the prompt closest to a timestamp
+
+### Hook APIs
+
+- `POST /api/hooks/session-start`
+- `POST /api/hooks/prompt-submit`
+- `POST /api/hooks/prompt-response`
+- `POST /api/hooks/session-end`
+- `POST /api/hooks/mistake-log`
+
+### Learnings APIs
+
+- `GET /api/lessons`
+- `POST /api/lessons`
+- `PATCH /api/lessons`
+  - supports `resolved` and `applied`
+- `DELETE /api/lessons`
+- `/api/mistakes`
+  - backward-compatible proxy to `/api/lessons`
+
+### Planning APIs
+
+- `GET /api/projects`
+- `GET /api/projects/[slug]`
+- `GET/POST/PATCH/DELETE /api/task-board`
+- `GET/POST/DELETE /api/saved-views`
+
+### Workflow and system APIs
+
+- `GET /api/workflow-snapshots`
+- `POST /api/session-actions`
+  - opens directories or logs via the host OS
+- `POST /api/test/reset`
+  - non-production helper for local test cleanup
+
+## UI Routes
+
+- `/dashboard`
+  - active-session operations view
+  - latest-activity sorting
+  - health states, alerts, saved views, command palette, unread responses, connection state
+- `/sessions/[id]`
+  - session metadata, live prompt timeline, session summary, open-directory/open-log actions
+- `/archive`
+  - closed sessions with server-backed filters
+- `/lessons`
+  - learnings list, stats, form entry, resolved/applied workflow
+- `/task-board`
+  - persisted Trello-style board backed by SQLite
+- `/projects`
+  - persisted project overview
+- `/projects/[slug]`
+  - project detail plus project intelligence
+- `/workflow`
+  - workflow diagram, evolution diagram, and stored workflow snapshots
 
 ## WebSocket Protocol
 
-The server broadcasts JSON messages to all connected clients:
+Current broadcast messages:
 
-```typescript
+```ts
 type WsMessage =
   | { type: "session:start"; session: Session }
   | { type: "session:prompt"; sessionId: string; prompt: Prompt; promptCount: number }
   | { type: "session:prompt-response"; sessionId: string; promptId: number; response: string }
   | { type: "session:end"; sessionId: string }
+  | { type: "lesson:new"; lesson: Lesson }
+  | { type: "lesson:deleted"; lessonId: number };
 ```
 
-## Hook Scripts
+## Testing
 
-Each Claude hook script:
-1. Reads JSON from stdin
-2. POSTs to `http://localhost:3000/api/hooks/<event>`
-3. Exits 0 regardless of success/failure (never blocks Claude Code)
+### Unit/integration
 
-Codex integration does not currently rely on native CLI hooks. The server polls `~/.codex/state_5.sqlite`, `~/.codex/logs_1.sqlite`, and Codex rollout JSONL files to reconstruct session state, prompts, responses, and whether the backing CLI process is still active.
+- Vitest in `tests/`
+- covers DB behavior, hooks, Claude response extraction, Codex rollout parsing, and lessons API behavior
 
-## Custom Server
+### End-to-end
 
-`server.ts` creates an HTTP server, attaches both Next.js request handler and WebSocket upgrade handler. Single port 3000. The `ws.ts` module exports `initWebSocket(server)` and `broadcast(msg)`.
+- Playwright in `e2e/`
+- runs the app on port `3100`
+- uses an isolated temp DB via `DASHBOARD_DB_PATH`
+- disables Codex watcher and lesson sync during E2E
 
-## UI Design Principles
+Covered routes include:
 
-- Dark mode only (zinc-900/950 backgrounds)
-- Minimal, Linear/Vercel/Raycast inspired
-- Rounded cards with subtle borders (zinc-800)
-- Smooth transitions and animations
-- Green pulse for active sessions
-- Inter or Geist font
+- dashboard
+- archive
+- session detail
+- lessons
+- workflow
+- projects
+- task board
+- theme behavior
+
+## Notable Implementation Details
+
+- The UI supports both light and dark themes. Older docs that describe the app as dark-only are outdated.
+- Workflow config is no longer read only at render-time from disk; snapshots are stored in app data and rendered from there.
+- Planning data is no longer intended to be browser-local state; the task board and projects now share persisted storage.

@@ -8,17 +8,20 @@ import type { WsMessage } from "@/lib/utils";
 export function useWebSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { addSession, updateSessionPrompt, updatePromptResponse, closeSession } = useSessionsStore();
+  const { addSession, updateSessionPrompt, updatePromptResponse, closeSession, setConnectionState } =
+    useSessionsStore();
   const { addLesson: addLessonToStore, removeLesson } = useLessonsStore();
 
   useEffect(() => {
     function connect() {
+      setConnectionState(wsRef.current ? "reconnecting" : "connecting");
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
       wsRef.current = ws;
 
       ws.onopen = () => {
         console.log("[WS] Connected");
+        setConnectionState("connected");
       };
 
       ws.onmessage = (event) => {
@@ -45,6 +48,8 @@ export function useWebSocket() {
               removeLesson(message.lessonId);
               break;
           }
+
+          setConnectionState("connected");
         } catch (error) {
           console.error("[WS] Failed to parse message:", error);
         }
@@ -52,11 +57,13 @@ export function useWebSocket() {
 
       ws.onclose = () => {
         console.log("[WS] Disconnected. Reconnecting in 3s...");
+        setConnectionState("disconnected");
         reconnectTimeoutRef.current = setTimeout(connect, 3000);
       };
 
       ws.onerror = (error) => {
         console.error("[WS] Error:", error);
+        setConnectionState("disconnected");
         ws.close();
       };
     }
@@ -71,5 +78,13 @@ export function useWebSocket() {
         wsRef.current.close();
       }
     };
-  }, [addSession, updateSessionPrompt, updatePromptResponse, closeSession, addLessonToStore, removeLesson]);
+  }, [
+    addSession,
+    updateSessionPrompt,
+    updatePromptResponse,
+    closeSession,
+    addLessonToStore,
+    removeLesson,
+    setConnectionState,
+  ]);
 }

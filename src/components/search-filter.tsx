@@ -15,6 +15,11 @@ export function SearchFilter({
   const [value, setValue] = useState("");
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const onSearchRef = useRef(onSearch);
+
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
 
   useEffect(() => {
     if (debounceRef.current) {
@@ -22,7 +27,7 @@ export function SearchFilter({
     }
 
     debounceRef.current = setTimeout(() => {
-      onSearch(value);
+      onSearchRef.current(value);
     }, 300);
 
     return () => {
@@ -30,7 +35,7 @@ export function SearchFilter({
         clearTimeout(debounceRef.current);
       }
     };
-  }, [value, onSearch]);
+  }, [value]);
 
   const handleClear = () => {
     setValue("");
@@ -39,19 +44,20 @@ export function SearchFilter({
 
   return (
     <div className="relative group">
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 group-focus-within:text-zinc-400 transition-colors" />
+      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 transition-colors group-focus-within:text-zinc-700 dark:text-zinc-500 dark:group-focus-within:text-zinc-300" />
       <input
         ref={inputRef}
         type="text"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-zinc-300 bg-white text-zinc-900 placeholder-zinc-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-zinc-400 transition-all duration-200 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:text-zinc-100 dark:placeholder-zinc-500 dark:focus:border-zinc-700"
+        className="w-full rounded-xl border border-zinc-300/80 bg-white px-10 py-2.5 pr-9 text-sm text-zinc-900 shadow-sm transition-all duration-200 placeholder:text-zinc-400 focus:border-emerald-500/40 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 dark:border-zinc-800/90 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-none dark:placeholder:text-zinc-500 dark:focus:border-zinc-700"
       />
       {value && (
         <button
+          type="button"
           onClick={handleClear}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 transition-colors hover:text-zinc-800 dark:text-zinc-500 dark:hover:text-zinc-200"
         >
           <X className="h-3.5 w-3.5" />
         </button>

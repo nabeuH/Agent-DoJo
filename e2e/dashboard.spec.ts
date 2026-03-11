@@ -1,6 +1,24 @@
 import { test, expect } from "./fixtures";
 
 test.describe("Dashboard Page", () => {
+  test("does not refetch active sessions when filters have not changed", async ({ page }) => {
+    let sessionsRequestCount = 0;
+
+    await page.route("**/api/sessions**", async (route) => {
+      sessionsRequestCount += 1;
+      await route.continue();
+    });
+
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Active sessions", exact: true })).toBeVisible();
+    await page.waitForTimeout(1200);
+    const initialRequests = sessionsRequestCount;
+    await page.waitForTimeout(1200);
+
+    expect(initialRequests).toBeLessThanOrEqual(2);
+    expect(sessionsRequestCount).toBe(initialRequests);
+  });
+
   test("page loads and shows Active Sessions heading", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Active sessions", exact: true })).toBeVisible();

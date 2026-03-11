@@ -58,3 +58,39 @@ export function CliTypeBadge({
     </span>
   );
 }
+
+export function HealthBadge({
+  healthState,
+  alertLevel = "none",
+}: {
+  healthState?: "active-progress" | "awaiting-response" | "stale" | "closed";
+  alertLevel?: "none" | "warning" | "critical";
+}) {
+  if (!healthState) {
+    return null;
+  }
+
+  const label =
+    healthState === "active-progress"
+      ? "Active progress"
+      : healthState === "awaiting-response"
+        ? "Awaiting response"
+        : healthState === "stale"
+          ? "Stale"
+          : "Closed";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+        healthState === "stale" || alertLevel === "critical"
+          ? "border-rose-500/20 bg-rose-500/10 text-rose-500"
+          : healthState === "awaiting-response" || alertLevel === "warning"
+            ? "border-amber-500/20 bg-amber-500/10 text-amber-500"
+            : "border-emerald-500/20 bg-emerald-500/10 text-emerald-500"
+      )}
+    >
+      {label}
+    </span>
+  );
+}

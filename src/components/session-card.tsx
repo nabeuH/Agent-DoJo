@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatDuration, type Session } from "@/lib/utils";
-import { CliTypeBadge, StatusIndicator } from "./status-indicator";
-import { Clock, MessageSquare, FolderOpen, ArrowUpRight } from "lucide-react";
+import { CliTypeBadge, HealthBadge, StatusIndicator } from "./status-indicator";
+import { Clock, MessageSquare, FolderOpen, ArrowUpRight, BellDot, Copy, ExternalLink } from "lucide-react";
+import { useSessionsStore } from "@/stores/sessions";
 
 interface SessionCardProps {
   session: Session;
@@ -17,6 +18,7 @@ export function SessionCard({ session }: SessionCardProps) {
   const [duration, setDuration] = useState(
     formatDuration(session.startTime, session.endTime)
   );
+  const unreadAt = useSessionsStore((state) => state.unreadBySession[session.id]);
 
   useEffect(() => {
     if (session.status !== "active") return;
@@ -27,6 +29,35 @@ export function SessionCard({ session }: SessionCardProps) {
 
     return () => clearInterval(interval);
   }, [session.startTime, session.endTime, session.status]);
+
+  const handleCopy = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    await navigator.clipboard.writeText(
+      JSON.stringify(
+        {
+          id: session.id,
+          cwd: session.cwd,
+          status: session.status,
+          cliType: session.cliType,
+          lastActivityTime: session.lastActivityTime,
+        },
+        null,
+        2
+      )
+    );
+  };
+
+  const handleOpen = async (event: React.MouseEvent<HTMLButtonElement>, action: "open-directory" | "open-log", target?: string | null) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!target) return;
+    await fetch("/api/session-actions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, target }),
+    });
+  };
 
   return (
     <Link href={`/sessions/${session.id}`}>
@@ -56,9 +87,16 @@ export function SessionCard({ session }: SessionCardProps) {
 
         <div className="relative mt-5 flex flex-wrap items-center gap-2">
           <CliTypeBadge cliType={session.cliType} />
+          <HealthBadge healthState={session.healthState} alertLevel={session.alertLevel} />
           <span className="rounded-full border border-zinc-200/80 bg-zinc-100/85 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800/70 dark:bg-zinc-900/80 dark:text-zinc-400">
             {session.status === "active" ? "Realtime updates" : "Closed session"}
           </span>
+          {unreadAt && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/20 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-600 dark:text-sky-300">
+              <BellDot className="h-3 w-3" />
+              New response
+            </span>
+          )}
         </div>
 
         <div className="relative mt-5 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -99,6 +137,35 @@ export function SessionCard({ session }: SessionCardProps) {
             </p>
           </div>
         )}
+
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-white/80 px-2.5 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 dark:border-zinc-800/70 dark:bg-zinc-950/80 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <Copy className="h-3 w-3" />
+            Copy
+          </button>
+          <button
+            type="button"
+            onClick={(event) => handleOpen(event, "open-directory", session.cwd)}
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-white/80 px-2.5 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 dark:border-zinc-800/70 dark:bg-zinc-950/80 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <ExternalLink className="h-3 w-3" />
+            Open dir
+          </button>
+          {session.logPath && (
+            <button
+              type="button"
+              onClick={(event) => handleOpen(event, "open-log", session.logPath)}
+              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-white/80 px-2.5 py-1.5 text-xs text-zinc-600 hover:text-zinc-900 dark:border-zinc-800/70 dark:bg-zinc-950/80 dark:text-zinc-400 dark:hover:text-zinc-100"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Logs
+            </button>
+          )}
+        </div>
       </div>
     </Link>
   );

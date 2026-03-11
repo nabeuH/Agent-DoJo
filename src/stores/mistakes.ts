@@ -23,6 +23,7 @@ interface LessonsState {
   addLesson: (lesson: Lesson) => void;
   deleteLesson: (id: number) => Promise<boolean>;
   removeLesson: (id: number) => void;
+  updateLessonState: (id: number, fields: Partial<Pick<Lesson, "resolved" | "applied">>) => Promise<boolean>;
 }
 
 export const useLessonsStore = create<LessonsState>((set, get) => ({
@@ -83,6 +84,33 @@ export const useLessonsStore = create<LessonsState>((set, get) => ({
     }
 
     return false;
+  },
+
+  updateLessonState: async (id, fields) => {
+    try {
+      const res = await fetch("/api/lessons", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...fields }),
+      });
+
+      if (!res.ok) {
+        return false;
+      }
+
+      const body = (await res.json()) as { lesson: Lesson };
+      set((state) => ({
+        lessons: state.lessons.map((lesson) =>
+          lesson.id === id ? { ...lesson, ...body.lesson } : lesson
+        ),
+      }));
+
+      await get().fetchLessons();
+      return true;
+    } catch (error) {
+      console.error("Failed to update lesson state:", error);
+      return false;
+    }
   },
 
   removeLesson: (id: number) => {

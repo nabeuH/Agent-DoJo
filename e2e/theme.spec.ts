@@ -20,6 +20,7 @@ test.describe("Theme toggle", () => {
 
     const initialClass = (await html.getAttribute("class")) || "";
     const initialIsDark = initialClass.includes("dark");
+    const initialColorScheme = await html.evaluate((node) => getComputedStyle(node).colorScheme);
 
     await toggle.click();
 
@@ -28,15 +29,19 @@ test.describe("Theme toggle", () => {
 
     const afterToggleClass = (await html.getAttribute("class")) || "";
     const afterToggleIsDark = afterToggleClass.includes("dark");
+    const afterToggleColorScheme = await html.evaluate((node) => getComputedStyle(node).colorScheme);
 
     expect(afterToggleIsDark).toBe(!initialIsDark);
+    expect(afterToggleColorScheme).toBe(afterToggleIsDark ? "dark" : "light");
+    expect(afterToggleColorScheme).not.toBe(initialColorScheme);
 
     // Reload and ensure the theme choice persists
     await page.reload();
     const afterReloadClass = (await html.getAttribute("class")) || "";
     const afterReloadIsDark = afterReloadClass.includes("dark");
+    const afterReloadColorScheme = await html.evaluate((node) => getComputedStyle(node).colorScheme);
 
     expect(afterReloadIsDark).toBe(afterToggleIsDark);
+    expect(afterReloadColorScheme).toBe(afterToggleColorScheme);
   });
 });
-

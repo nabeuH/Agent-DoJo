@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addLesson, getLessons, getLessonStats, clearAllLessons, deleteLesson, markLessonApplied } from "@/lib/db";
+import {
+  addLesson,
+  getLessons,
+  getLessonStats,
+  clearAllLessons,
+  deleteLesson,
+  markLessonApplied,
+  markLessonResolved,
+  setLessonApplied,
+} from "@/lib/db";
 import { broadcast } from "@/lib/ws";
 import { spawn } from "child_process";
 import fs from "fs";
@@ -146,7 +155,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, applied } = body;
+    const { id, applied, resolved } = body;
 
     if (!id || typeof id !== "number") {
       return NextResponse.json(
@@ -156,7 +165,18 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (applied !== undefined) {
-      const lesson = markLessonApplied(id);
+      const lesson = applied ? markLessonApplied(id) : setLessonApplied(id, 0);
+      if (!lesson) {
+        return NextResponse.json(
+          { error: "Lesson not found" },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({ ok: true, lesson });
+    }
+
+    if (resolved !== undefined) {
+      const lesson = markLessonResolved(id, resolved ? 1 : 0);
       if (!lesson) {
         return NextResponse.json(
           { error: "Lesson not found" },

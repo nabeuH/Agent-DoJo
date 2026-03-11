@@ -16,6 +16,17 @@ export interface Session {
   promptCount?: number;
   prompts?: Prompt[];
   lastPrompt?: string;
+  latestResponse?: string | null;
+  lessonCount?: number;
+  transcriptPath?: string | null;
+  logPath?: string | null;
+  lastPromptAt?: string | null;
+  lastResponseAt?: string | null;
+  lastActivityTime?: string;
+  stale?: boolean;
+  awaitingResponse?: boolean;
+  healthState?: "active-progress" | "awaiting-response" | "stale" | "closed";
+  alertLevel?: "none" | "warning" | "critical";
 }
 
 export interface Prompt {
@@ -25,6 +36,12 @@ export interface Prompt {
   timestamp: string;
   response?: string | null;
   externalId?: string | null;
+}
+
+export interface SessionDigestSummary {
+  objective: string;
+  latestOutcome: string;
+  promptCount: number;
 }
 
 export interface Lesson {
@@ -52,6 +69,27 @@ export type WsMessage =
   | { type: "session:end"; sessionId: string }
   | { type: "lesson:new"; lesson: Lesson }
   | { type: "lesson:deleted"; lessonId: number };
+
+export interface TaskBoardCard {
+  id: string;
+  title: string;
+  status: "backlog" | "in-progress" | "on-hold" | "testing" | "done";
+  priority: "Low" | "Medium" | "High";
+  projectSlug: string;
+  projectName: string;
+  description: string;
+  tags: string[];
+  sortOrder?: number;
+}
+
+export interface SavedView {
+  id: string;
+  name: string;
+  scope: string;
+  filters: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export function formatDuration(startTime: string, endTime?: string | null): string {
   const start = new Date(startTime).getTime();
@@ -89,4 +127,71 @@ export function formatDateTime(iso: string): string {
     minute: "2-digit",
     hour12: true,
   });
+}
+
+function stripMarkdownNoise(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/_{1,2}([^_]+)_{1,2}/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncateSummary(text: string, maxLength: number): string {
+  if (text.length <= maxLength) {
+    return text;
+  }
+
+  const clipped = text.slice(0, maxLength);
+  const lastSpace = clipped.lastIndexOf(" ");
+  return `${(lastSpace > maxLength * 0.6 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}...`;
+}
+
+function summarizeSnippet(text: string, maxLength: number): string {
+  const cleaned = stripMarkdownNoise(text);
+  if (!cleaned) {
+    return "";
+  }
+
+  const sentences = cleaned
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  const firstSentence = sentences.find((sentence) => sentence.length >= 24) ?? sentences[0] ?? cleaned;
+  return truncateSummary(firstSentence, maxLength);
+}
+
+export function buildSessionDigestSummary(prompts?: Prompt[] | null): SessionDigestSummary | null {
+  if (!prompts || prompts.length === 0) {
+    return null;
+  }
+
+  const firstPrompt = prompts.find((prompt) => prompt.text.trim().length > 0);
+  const latestResponse = [...prompts]
+    .reverse()
+    .find((prompt) => typeof prompt.response === "string" && prompt.response.trim().length > 0)?.response;
+
+  const objectiveSource = firstPrompt?.text
+    ? summarizeSnippet(firstPrompt.text, 120)
+    : "";
+  const outcomeSource = latestResponse
+    ? summarizeSnippet(latestResponse, 160)
+    : "";
+
+  return {
+    objective:
+      prompts.length === 1
+        ? objectiveSource || "Single prompt captured."
+        : objectiveSource || "Conversation captured across multiple prompts.",
+    latestOutcome: outcomeSource || "No assistant response captured yet.",
+    promptCount: prompts.length,
+  };
 }

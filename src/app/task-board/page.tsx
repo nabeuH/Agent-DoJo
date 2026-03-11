@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   taskBoardColumns,
-  taskBoardSeed,
   type TaskBoardCardSeed,
   type TaskBoardStatus,
 } from "@/lib/projects";
@@ -23,8 +22,6 @@ type DraftCard = {
   status: TaskBoardStatus;
   tags: string;
 };
-
-const STORAGE_KEY = "agents-dashboard-task-board-v2";
 
 const priorityStyles: Record<TaskCard["priority"], string> = {
   Low: "border border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300",
@@ -52,29 +49,6 @@ function makeDraft(status: TaskBoardStatus): DraftCard {
   };
 }
 
-function parseStoredCards(value: string | null): TaskCard[] | null {
-  if (!value) return null;
-
-  try {
-    const parsed = JSON.parse(value) as TaskCard[];
-    if (!Array.isArray(parsed)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function mergeSeedCards(storedCards: TaskCard[]): TaskCard[] {
-  const existingIds = new Set(storedCards.map((card) => card.id));
-  const missingSeedCards = taskBoardSeed.filter((card) => !existingIds.has(card.id));
-
-  if (missingSeedCards.length === 0) {
-    return storedCards;
-  }
-
-  return [...missingSeedCards, ...storedCards];
-}
-
 function slugifyProject(value: string) {
   return value
     .toLowerCase()
@@ -84,22 +58,17 @@ function slugifyProject(value: string) {
 }
 
 export default function TaskBoardPage() {
-  const [cards, setCards] = useState<TaskCard[]>(taskBoardSeed);
+  const [cards, setCards] = useState<TaskCard[]>([]);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [draft, setDraft] = useState<DraftCard>(makeDraft("backlog"));
   const [dragOver, setDragOver] = useState<{ status: TaskBoardStatus; beforeId?: string } | null>(null);
 
   useEffect(() => {
-    const stored = parseStoredCards(window.localStorage.getItem(STORAGE_KEY));
-    if (stored) {
-      setCards(mergeSeedCards(stored));
-    }
+    void fetch("/api/task-board", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setCards(data as TaskCard[]));
   }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
-  }, [cards]);
 
   const groupedCards = useMemo(() => {
     return taskBoardColumns.map((column) => ({
@@ -132,7 +101,7 @@ export default function TaskBoardPage() {
     setDraft(makeDraft("backlog"));
   };
 
-  const saveCard = () => {
+  const saveCard = async () => {
     if (!draft.title.trim()) return;
 
     const nextCard: TaskCard = {
@@ -149,22 +118,31 @@ export default function TaskBoardPage() {
         .filter(Boolean),
     };
 
-    setCards((current) => {
-      if (draft.id) {
-        return current.map((card) => (card.id === draft.id ? nextCard : card));
-      }
-      return [...current, nextCard];
+    const res = await fetch("/api/task-board", {
+      method: draft.id ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(nextCard),
     });
+    if (res.ok) {
+      const savedCard = (await res.json()) as TaskCard;
+      setCards((current) => {
+        if (draft.id) {
+          return current.map((card) => (card.id === draft.id ? savedCard : card));
+        }
+        return [...current, savedCard];
+      });
+    }
     closeEditor();
   };
 
-  const deleteCard = () => {
+  const deleteCard = async () => {
     if (!draft.id) return;
+    await fetch(`/api/task-board?id=${draft.id}`, { method: "DELETE" });
     setCards((current) => current.filter((card) => card.id !== draft.id));
     closeEditor();
   };
 
-  const moveCard = (cardId: string, status: TaskBoardStatus, beforeId?: string) => {
+  const moveCard = async (cardId: string, status: TaskBoardStatus, beforeId?: string) => {
     setCards((current) => {
       const moving = current.find((card) => card.id === cardId);
       if (!moving) return current;
@@ -182,20 +160,33 @@ export default function TaskBoardPage() {
 
       const next = [...remaining];
       next.splice(insertIndex, 0, updated);
+      void fetch("/api/task-board", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cards: next.map((card, index) => ({
+            id: card.id,
+            status: card.status,
+            sortOrder: index,
+          })),
+        }),
+      });
       return next;
     });
   };
 
   const handleDrop = (status: TaskBoardStatus, beforeId?: string) => {
     if (!activeDragId) return;
-    moveCard(activeDragId, status, beforeId);
+    void moveCard(activeDragId, status, beforeId);
     setActiveDragId(null);
     setDragOver(null);
   };
 
-  const resetBoard = () => {
-    setCards(taskBoardSeed);
-    window.localStorage.removeItem(STORAGE_KEY);
+  const resetBoard = async () => {
+    const res = await fetch("/api/task-board?reset=1", { method: "DELETE" });
+    if (res.ok) {
+      setCards((await res.json()) as TaskCard[]);
+    }
   };
 
   return (

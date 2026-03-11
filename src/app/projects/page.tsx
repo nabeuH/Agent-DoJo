@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { projects } from "@/lib/projects";
+import { getProjects, getTaskBoardCards } from "@/lib/db";
 import { ArrowRight, FolderKanban, Layers3, Radar, Sparkles } from "lucide-react";
 
 export default function ProjectsPage() {
+  const projects = getProjects();
+  const cards = getTaskBoardCards();
   const focusLanes = projects.reduce((sum, project) => sum + project.backlog.length, 0);
-  const openItems = projects.reduce(
-    (sum, project) => sum + project.backlog.reduce((projectSum, card) => projectSum + card.items.length, 0),
-    0
-  );
+  const openItems = cards.filter((card) => card.status !== "done").length;
 
   return (
     <div className="min-h-screen">
@@ -24,8 +23,7 @@ export default function ProjectsPage() {
                 Active projects and their current state
               </h1>
               <p className="mt-4 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
-                Scroll the stack, open a project, and see the tasks, bugs, and bets that matter right now.
-                This is the higher-level project view; the detailed sprint planning lives on the task board.
+                Project records now come from app storage, and the task board reflects the same shared planning source instead of local seeded state.
               </p>
             </div>
 
@@ -47,86 +45,77 @@ export default function ProjectsPage() {
         </section>
 
         <section className="mt-8 space-y-6">
-          {projects.map((project, index) => (
-            <Link
-              key={project.slug}
-              href={`/projects/${project.slug}`}
-              className="group block overflow-hidden rounded-[30px] border border-zinc-200/70 bg-white/85 p-6 shadow-[0_24px_80px_-60px_rgba(15,23,42,0.55)] transition duration-200 hover:-translate-y-1 hover:border-zinc-300 dark:border-zinc-800/70 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
-            >
-              <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-                <div className="max-w-3xl">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-                    <span>{project.category}</span>
-                    <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-                    <span>{project.updatedLabel}</span>
-                  </div>
+          {projects.map((project, index) => {
+            const projectCards = cards.filter((card) => card.projectSlug === project.slug);
+            const doneCount = projectCards.filter((card) => card.status === "done").length;
 
-                  <div className="mt-4 flex items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-                        {project.name}
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                        {project.summary}
-                      </p>
+            return (
+              <Link
+                key={project.slug}
+                href={`/projects/${project.slug}`}
+                className="group block overflow-hidden rounded-[30px] border border-zinc-200/70 bg-white/85 p-6 shadow-[0_24px_80px_-60px_rgba(15,23,42,0.55)] transition duration-200 hover:-translate-y-1 hover:border-zinc-300 dark:border-zinc-800/70 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
+              >
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="max-w-3xl">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span>{project.category}</span>
+                      <span className="h-1 w-1 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span>{project.updatedLabel}</span>
                     </div>
-                    <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-zinc-700 dark:group-hover:text-zinc-200" />
+
+                    <div className="mt-4 flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">{project.name}</h2>
+                        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{project.summary}</p>
+                      </div>
+                      <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-zinc-700 dark:group-hover:text-zinc-200" />
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
+                      <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">{project.phase}</span>
+                      <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">{project.stack}</span>
+                      <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">{project.health}</span>
+                    </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
-                    <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">
-                      {project.phase}
-                    </span>
-                    <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">
-                      {project.stack}
-                    </span>
-                    <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-3 py-1.5 dark:border-zinc-700/70 dark:bg-zinc-800/60">
-                      {project.health}
-                    </span>
+                  <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 lg:max-w-md">
+                    <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
+                        <Layers3 className="h-3.5 w-3.5" />
+                        Completion
+                      </div>
+                      <div className="mt-3 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{project.stats.completion}</div>
+                      <div className="mt-1 text-sm text-zinc-500">{doneCount} tasks done</div>
+                    </div>
+                    <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
+                        <Radar className="h-3.5 w-3.5" />
+                        Current focus
+                      </div>
+                      <div className="mt-3 text-base font-semibold text-zinc-950 dark:text-zinc-50">{project.stats.focus}</div>
+                      <div className="mt-1 text-sm text-zinc-500">{project.stats.risk}</div>
+                    </div>
+                    <div className="col-span-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
+                      <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Snapshot
+                      </div>
+                      <ul className="mt-3 space-y-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                        {project.highlights.slice(0, 2).map((highlight) => (
+                          <li key={highlight} className="flex items-start gap-3">
+                            <span className="mt-2 h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </div>
-
-                <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 lg:max-w-md">
-                  <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
-                      <Layers3 className="h-3.5 w-3.5" />
-                      Completion
-                    </div>
-                    <div className="mt-3 text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
-                      {project.stats.completion}
-                    </div>
-                    <div className="mt-1 text-sm text-zinc-500">{project.stats.openItems}</div>
-                  </div>
-                  <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
-                      <Radar className="h-3.5 w-3.5" />
-                      Current focus
-                    </div>
-                    <div className="mt-3 text-base font-semibold text-zinc-950 dark:text-zinc-50">
-                      {project.stats.focus}
-                    </div>
-                    <div className="mt-1 text-sm text-zinc-500">{project.stats.risk}</div>
-                  </div>
-                  <div className="col-span-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/60">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Snapshot
-                    </div>
-                    <ul className="mt-3 space-y-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                      {project.highlights.slice(0, 2).map((highlight) => (
-                        <li key={highlight} className="flex items-start gap-3">
-                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          <span>{highlight}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </section>
       </main>
     </div>

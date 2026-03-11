@@ -39,7 +39,7 @@ const severityIcons: Record<string, typeof Shield> = {
 };
 
 export default function LessonsPage() {
-  const { lessons, stats, loading, fetchLessons, deleteLesson } = useLessonsStore();
+  const { lessons, stats, loading, fetchLessons, deleteLesson, updateLessonState } = useLessonsStore();
   useWebSocket();
 
   const [filters, setFilters] = useState({
@@ -397,7 +397,7 @@ export default function LessonsPage() {
               <CheckCircle2 className="w-7 h-7 text-zinc-500 dark:text-zinc-600" strokeWidth={1.5} />
             </div>
             <h2 className="text-lg font-medium text-zinc-600 dark:text-zinc-400 mb-2">
-              No learnings logged
+              Nothing logged yet
             </h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-600 max-w-sm mx-auto leading-relaxed">
               Lessons will appear here when logged by agents via the API
@@ -521,6 +521,26 @@ export default function LessonsPage() {
 
                       <div className="flex items-center gap-3">
                         <button
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void updateLessonState(lesson.id, { resolved: lesson.resolved ? 0 : 1 });
+                          }}
+                          className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          {lesson.resolved ? "Mark unresolved" : "Mark resolved"}
+                        </button>
+                        <button
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void updateLessonState(lesson.id, { applied: lesson.applied ? 0 : 1 });
+                          }}
+                          className="inline-flex items-center gap-2 rounded-lg border border-sky-500/20 bg-sky-500/10 px-4 py-2 text-sm font-medium text-sky-600 transition hover:bg-sky-500/20 dark:text-sky-300"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          {lesson.applied ? "Mark unapplied" : "Mark applied"}
+                        </button>
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
                             void handleDeleteLesson(lesson.id);
@@ -535,6 +555,14 @@ export default function LessonsPage() {
                           )}
                           {deletingId === lesson.id ? "Deleting..." : "Delete"}
                         </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-xs text-zinc-500">
+                        <span className="rounded-full border border-zinc-200/80 px-2.5 py-1 dark:border-zinc-800/70">
+                          Resolved: {lesson.resolved ? "Yes" : "No"}
+                        </span>
+                        <span className="rounded-full border border-zinc-200/80 px-2.5 py-1 dark:border-zinc-800/70">
+                          Applied: {lesson.applied ? "Yes" : "No"}
+                        </span>
                       </div>
                     </div>
                   )}

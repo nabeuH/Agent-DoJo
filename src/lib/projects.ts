@@ -121,6 +121,17 @@ export const projects: ProjectRecord[] = [
 
 export const taskBoardSeed: TaskBoardCardSeed[] = [
   {
+    id: "update-architecture-doc",
+    title: "Update architecture.md to match the current system",
+    status: "backlog",
+    priority: "High",
+    description:
+      "Refresh docs/architecture.md so it reflects the current project structure, API surface, Codex ingestion flow, testing setup, and active frontend routes instead of the original MVP architecture.",
+    projectSlug: "agent-ops-dojo",
+    projectName: "Agent Ops Dojo",
+    tags: ["Docs", "Architecture", "High Priority"],
+  },
+  {
     id: "stabilize-e2e-isolation",
     title: "Stabilize isolated E2E test environment",
     status: "backlog",
