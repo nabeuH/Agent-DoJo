@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionsStore } from "@/stores/sessions";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { SessionTable } from "@/components/session-table";
@@ -10,9 +10,11 @@ import type { Session } from "@/lib/utils";
 export default function ArchivePage() {
   const { sessions, loading, fetchSessions } = useSessionsStore();
   const [searchQuery, setSearchQuery] = useState("");
+  const emptyFetchRetriesRef = useRef(0);
   useWebSocket();
 
   useEffect(() => {
+    emptyFetchRetriesRef.current = 0;
     fetchSessions("closed");
   }, [fetchSessions]);
 
@@ -32,6 +34,19 @@ export default function ArchivePage() {
         );
       })
     : closedSessions;
+
+  useEffect(() => {
+    if (loading || closedSessions.length > 0 || emptyFetchRetriesRef.current >= 4) {
+      return;
+    }
+
+    emptyFetchRetriesRef.current += 1;
+    const retryId = window.setTimeout(() => {
+      fetchSessions("closed");
+    }, 500);
+
+    return () => window.clearTimeout(retryId);
+  }, [closedSessions.length, fetchSessions, loading]);
 
   return (
     <div className="min-h-screen">

@@ -21,9 +21,33 @@ export const useSessionsStore = create<SessionsState>((set, get) => ({
       const url = status
         ? `/api/sessions?status=${status}`
         : "/api/sessions";
-      const res = await fetch(url);
-      const sessions = await res.json();
-      set({ sessions, loading: false });
+      let lastError: unknown;
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 3000);
+
+        try {
+          const res = await fetch(url, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+
+          if (!res.ok) {
+            throw new Error(`Failed to fetch sessions: ${res.status}`);
+          }
+
+          const sessions = await res.json();
+          window.clearTimeout(timeoutId);
+          set({ sessions, loading: false });
+          return;
+        } catch (error) {
+          window.clearTimeout(timeoutId);
+          lastError = error;
+        }
+      }
+
+      throw lastError;
     } catch (error) {
       console.error("Failed to fetch sessions:", error);
       set({ loading: false });

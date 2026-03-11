@@ -63,6 +63,7 @@ export function Header() {
       <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <Link
           href="/dashboard"
+          aria-label="Agent Dojo"
           className="group flex items-center gap-3"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 shadow-[0_0_0_1px_rgba(16,185,129,0.04)] transition-all duration-200 group-hover:border-emerald-500/35 group-hover:bg-emerald-500/15">
