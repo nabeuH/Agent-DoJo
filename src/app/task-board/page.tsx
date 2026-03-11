@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Header } from "@/components/header";
 import {
   taskBoardColumns,
   taskBoardSeed,
@@ -190,50 +189,49 @@ export default function TaskBoardPage() {
 
   return (
     <div className="min-h-screen">
-      <Header />
-      <main className="mx-auto max-w-[1520px] px-6 py-8">
-        <section className="mb-6 flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.3em] text-emerald-600 dark:text-emerald-300">
-              Task Board
+      <main className="page-wrap max-w-[1520px]">
+        <section className="panel-surface mesh-glow relative overflow-hidden p-6 lg:p-8">
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <div className="section-kicker">Task Board</div>
+              <h1 className="mt-4 text-3xl font-semibold tracking-[-0.06em] text-zinc-950 dark:text-zinc-50 sm:text-5xl">
+                Sprint planning across your projects
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+                Trello-style board for planning work. Drag cards between backlog, in progress, on hold,
+                testing, and done. Click any card to edit it.
+              </p>
             </div>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Sprint planning across your projects
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              Trello-style board for planning work. Drag cards between backlog, in progress, on hold,
-              testing, and done. Click any card to edit it.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => openNewCard("backlog")}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-500"
-            >
-              <Plus className="h-4 w-4" />
-              Add card
-            </button>
-            <button
-              type="button"
-              onClick={resetBoard}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white/80 px-4 py-2.5 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800/70 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Reset board
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => openNewCard("backlog")}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-500"
+              >
+                <Plus className="h-4 w-4" />
+                Add card
+              </button>
+              <button
+                type="button"
+                onClick={resetBoard}
+                className="inline-flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white/80 px-4 py-2.5 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800/70 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset board
+              </button>
+            </div>
           </div>
         </section>
 
-        <div className="overflow-x-auto pb-4">
+        <div className="mt-8 overflow-x-auto pb-4">
           <div className="grid min-w-[1420px] grid-cols-5 gap-4">
             {groupedCards.map((column) => (
               <section
                 key={column.key}
                 data-testid={`task-column-${column.key}`}
                 className={cn(
-                  "rounded-[24px] border border-zinc-200/80 bg-white/85 shadow-[0_20px_60px_-45px_rgba(15,23,42,0.25)] backdrop-blur dark:border-zinc-800/80 dark:bg-zinc-950/75 dark:shadow-[0_24px_80px_-50px_rgba(0,0,0,0.85)]",
+                  "rounded-[28px] border border-zinc-200/80 bg-white/88 shadow-[0_25px_80px_-50px_rgba(15,23,42,0.3)] backdrop-blur dark:border-zinc-800/80 dark:bg-zinc-950/78 dark:shadow-[0_24px_80px_-50px_rgba(0,0,0,0.85)]",
                   dragOver?.status === column.key && !dragOver.beforeId && "border-emerald-400/70 dark:border-emerald-400/60"
                 )}
                 onDragOver={(event) => {
@@ -242,12 +240,12 @@ export default function TaskBoardPage() {
                 }}
                 onDrop={() => handleDrop(column.key)}
               >
-                <div className={cn("rounded-t-[24px] bg-gradient-to-b to-transparent px-4 pb-3 pt-4", columnGlow[column.key])}>
+                <div className={cn("rounded-t-[28px] bg-gradient-to-b to-transparent px-4 pb-3 pt-4", columnGlow[column.key])}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className={`h-3 w-3 rounded-full ${column.accent}`} />
                       <div>
-                        <h2 className="text-[1.1rem] font-semibold text-zinc-950 dark:text-zinc-50">{column.label}</h2>
+                        <h2 className="text-[1.1rem] font-semibold tracking-[-0.03em] text-zinc-950 dark:text-zinc-50">{column.label}</h2>
                         <p className="text-xs uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-500">
                           {column.cards.length} cards
                         </p>

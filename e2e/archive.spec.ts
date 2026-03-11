@@ -1,14 +1,16 @@
 import { test, expect } from "./fixtures";
 
 test.describe("Archive Page", () => {
+  test.describe.configure({ mode: "serial" });
+
   test("page loads and shows Archive heading", async ({ page }) => {
     await page.goto("/archive");
-    await expect(page.getByRole("heading", { name: "Archive" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Closed sessions, ready for review." })).toBeVisible();
   });
 
   test("shows closed session count", async ({ page }) => {
     await page.goto("/archive");
-    await expect(page.getByText(/closed session/)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Closed sessions", { exact: true })).toBeVisible({ timeout: 10000 });
   });
 
   test("shows table with closed sessions after seeding", async ({
@@ -21,9 +23,7 @@ test.describe("Archive Page", () => {
 
     await page.goto("/archive");
     // Wait for the table to render - use first() to handle potential duplicates
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(session.projectName).first()).toBeVisible({ timeout: 10000 });
 
     // Verify table headers are present
     const thead = page.locator("thead");
@@ -59,12 +59,10 @@ test.describe("Archive Page", () => {
     await endSession({ sessionId: session.id });
 
     await page.goto("/archive");
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(session.projectName).first()).toBeVisible({ timeout: 10000 });
 
     // Click the row containing the project name
-    await page.getByRole("cell", { name: session.projectName, exact: true }).first().click();
+    await page.getByText(session.projectName).first().click();
     await expect(page).toHaveURL(new RegExp(`/sessions/${session.id}`));
   });
 
@@ -79,16 +77,12 @@ test.describe("Archive Page", () => {
     await endSession({ sessionId: session.id });
 
     await page.goto("/archive");
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(session.projectName).first()).toBeVisible({ timeout: 10000 });
 
     // Type in the search input
     const searchInput = page.getByPlaceholder(/Search by project/);
     await searchInput.fill("e2e-unique-searchable");
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible();
+    await expect(page.getByText(session.projectName).first()).toBeVisible();
 
     // Search for something that doesn't match
     await searchInput.fill("nonexistent-project-xyz-999");
@@ -104,16 +98,12 @@ test.describe("Archive Page", () => {
     await endSession({ sessionId: session.id });
 
     await page.goto("/archive");
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(session.projectName).first()).toBeVisible({ timeout: 10000 });
 
     const searchInput = page.getByPlaceholder(/Search by project/);
     // Search by partial session ID
     await searchInput.fill(session.id.slice(0, 12));
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible();
+    await expect(page.getByText(session.projectName).first()).toBeVisible();
   });
 
   test("column sorting works", async ({
@@ -125,21 +115,17 @@ test.describe("Archive Page", () => {
     await endSession({ sessionId: session.id });
 
     await page.goto("/archive");
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(session.projectName).first()).toBeVisible({ timeout: 10000 });
 
     // Click the "Project" column header to sort
     await page.locator("thead").getByText("Project").click();
     // The table should still be visible (not crash)
-    await expect(
-      page.getByRole("cell", { name: session.projectName, exact: true }).first()
-    ).toBeVisible();
+    await expect(page.getByText(session.projectName).first()).toBeVisible();
   });
 
   test("shows empty state with no archived sessions message", async ({ page }) => {
     await page.goto("/archive");
     // Page loads - either shows sessions or empty state
-    await expect(page.getByRole("heading", { name: "Archive" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Closed sessions, ready for review." })).toBeVisible();
   });
 });

@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { Header } from "@/components/header";
 import { projects } from "@/lib/projects";
 import { ArrowRight, FolderKanban, Layers3, Radar, Sparkles } from "lucide-react";
 
 export default function ProjectsPage() {
   return (
     <div className="min-h-screen">
-      <Header />
-      <main className="mx-auto max-w-6xl px-6 py-10">
-        <section className="relative overflow-hidden rounded-[32px] border border-zinc-200/70 bg-white/85 p-6 shadow-[0_30px_80px_-55px_rgba(16,185,129,0.45)] backdrop-blur dark:border-zinc-800/70 dark:bg-zinc-900/70">
+      <main className="page-wrap max-w-6xl">
+        <section className="panel-surface mesh-glow relative overflow-hidden p-6 lg:p-8">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.15),_transparent_34%),radial-gradient(circle_at_bottom_right,_rgba(59,130,246,0.12),_transparent_30%)]" />
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
@@ -16,12 +14,12 @@ export default function ProjectsPage() {
                 <FolderKanban className="h-3.5 w-3.5" />
                 Projects
               </div>
-              <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              <h1 className="mt-4 text-4xl font-semibold tracking-[-0.06em] text-zinc-950 dark:text-zinc-50 sm:text-5xl">
                 Active projects and their current state
               </h1>
-              <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              <p className="mt-4 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
                 Scroll the stack, open a project, and see the tasks, bugs, and bets that matter right now.
-                This is the higher-level project view; the task board lives on the dashboard.
+                This is the higher-level project view; the detailed sprint planning lives on the task board.
               </p>
             </div>
 
@@ -47,7 +45,7 @@ export default function ProjectsPage() {
             <Link
               key={project.slug}
               href={`/projects/${project.slug}`}
-              className="group block overflow-hidden rounded-[30px] border border-zinc-200/70 bg-white/80 p-6 shadow-[0_24px_80px_-60px_rgba(15,23,42,0.55)] transition duration-200 hover:-translate-y-1 hover:border-zinc-300 dark:border-zinc-800/70 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
+              className="group block overflow-hidden rounded-[30px] border border-zinc-200/70 bg-white/85 p-6 shadow-[0_24px_80px_-60px_rgba(15,23,42,0.55)] transition duration-200 hover:-translate-y-1 hover:border-zinc-300 dark:border-zinc-800/70 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
             >
               <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-3xl">

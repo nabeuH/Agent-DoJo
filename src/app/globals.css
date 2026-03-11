@@ -4,31 +4,51 @@
 
 @layer base {
   :root {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 5.5%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --background: 0 0% 99%;
+    --foreground: 240 10% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 4%;
+    --primary: 160 84% 39%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 20%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 10% 4%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 240 6% 88%;
+    --input: 240 6% 88%;
+    --ring: 160 84% 39%;
     --radius: 0.75rem;
 
     /* Accent palette */
     --accent-emerald: 160 84% 39%;
     --accent-blue: 217 91% 60%;
     --accent-amber: 38 92% 50%;
+  }
+
+  .dark {
+    --background: 220 28% 4%;
+    --foreground: 210 20% 96%;
+    --card: 220 24% 7%;
+    --card-foreground: 210 20% 96%;
+    --popover: 220 24% 7%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 160 84% 39%;
+    --primary-foreground: 210 20% 96%;
+    --secondary: 220 16% 14%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 220 16% 14%;
+    --muted-foreground: 217 10% 64%;
+    --accent: 220 16% 14%;
+    --accent-foreground: 210 20% 96%;
+    --border: 220 18% 18%;
+    --input: 220 18% 18%;
+    --ring: 160 84% 39%;
   }
 }
 
@@ -39,9 +59,31 @@
   body {
     @apply bg-background text-foreground;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -20%, hsla(160, 84%, 39%, 0.08), transparent),
-      radial-gradient(ellipse 60% 40% at 80% 100%, hsla(217, 91%, 60%, 0.05), transparent);
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.9)),
+      radial-gradient(circle at top, hsla(160, 84%, 39%, 0.1), transparent 32%),
+      radial-gradient(circle at 100% 100%, hsla(160, 84%, 39%, 0.06), transparent 28%),
+      linear-gradient(rgba(20, 24, 31, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(20, 24, 31, 0.03) 1px, transparent 1px);
+    background-size: auto, auto, auto, 72px 72px, 72px 72px;
     background-attachment: fixed;
+    letter-spacing: -0.015em;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at top, hsla(160, 84%, 39%, 0.16), transparent 24%),
+      radial-gradient(circle at 100% 100%, hsla(160, 84%, 39%, 0.08), transparent 28%),
+      linear-gradient(to bottom, rgba(4, 8, 15, 0.88), rgba(3, 7, 14, 0.97)),
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: auto, auto, auto, 72px 72px, 72px 72px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.04em;
   }
 }
 
@@ -58,6 +100,36 @@ html.disable-transitions *::after {
 @layer utilities {
   .transition-default {
     @apply transition-all duration-200 ease-out;
+  }
+
+  .display-title {
+    @apply text-5xl font-semibold tracking-[-0.08em] sm:text-6xl lg:text-7xl;
+  }
+
+  .section-kicker {
+    @apply text-[11px] font-semibold uppercase tracking-[0.32em] text-emerald-600 dark:text-emerald-300;
+  }
+
+  .panel-surface {
+    @apply rounded-[28px] border border-zinc-200/80 bg-white/85 shadow-[0_24px_80px_-50px_rgba(15,23,42,0.22)] backdrop-blur dark:border-zinc-800/70 dark:bg-zinc-950/65 dark:shadow-[0_24px_80px_-50px_rgba(0,0,0,0.7)];
+  }
+
+  .page-wrap {
+    @apply mx-auto max-w-7xl px-6 py-10 lg:py-12;
+  }
+
+  .mesh-glow {
+    background-image:
+      radial-gradient(circle at 15% 15%, hsla(160, 84%, 39%, 0.16), transparent 22%),
+      radial-gradient(circle at 85% 20%, hsla(160, 84%, 39%, 0.12), transparent 18%),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+  }
+
+  .dark .mesh-glow {
+    background-image:
+      radial-gradient(circle at 15% 15%, hsla(160, 84%, 39%, 0.18), transparent 22%),
+      radial-gradient(circle at 85% 20%, hsla(160, 84%, 39%, 0.12), transparent 18%),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
   }
 }
 

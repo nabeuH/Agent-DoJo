@@ -3,7 +3,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useLessonsStore } from "@/stores/mistakes";
 import { useWebSocket } from "@/hooks/use-websocket";
-import { Header } from "@/components/header";
 import { cn, formatDateTime } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -131,50 +130,82 @@ export default function LessonsPage() {
     setDeletingId((current) => (current === lessonId ? null : current));
   };
 
+  const summaryStats = stats ?? {
+    total: lessons.length,
+    bySeverity: lessons.reduce<Record<string, number>>((acc, lesson) => {
+      acc[lesson.severity] = (acc[lesson.severity] || 0) + 1;
+      return acc;
+    }, {}),
+  };
+
   return (
     <div className="min-h-screen">
-      <Header />
-      <main className="max-w-7xl mx-auto px-6 py-10">
-        {/* Page Title */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Learnings
-            </h1>
-            <p className="text-sm text-zinc-600 mt-2 font-light dark:text-zinc-500">
-              Track mistakes and lessons learned across agents
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setShowForm(!showForm)}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200",
-                showForm
-                  ? "bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 dark:border-zinc-700"
-                  : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/20"
-              )}
-            >
-              {showForm ? (
-                <>
-                  <X className="w-4 h-4" />
-                  Cancel
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  Log Lesson
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+      <main className="page-wrap">
+        <section className="panel-surface mesh-glow relative overflow-hidden p-6 lg:p-8">
+          <div className="relative grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+            <div className="max-w-3xl">
+              <div className="section-kicker">Learnings</div>
+              <h1 className="display-title mt-4 text-zinc-950 dark:text-zinc-50">
+                Learnings
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-8 text-zinc-600 dark:text-zinc-400">
+                Track mistakes and lessons learned across agents. Preserve the signal from failed
+                runs, review findings, and implementation misses before they repeat.
+              </p>
+            </div>
 
-        {/* Add Lesson Form */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[24px] border border-zinc-200/80 bg-white/88 p-5 dark:border-zinc-800/80 dark:bg-zinc-950/72">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.26em] text-zinc-500">
+                  Logged lessons
+                </div>
+                <div className="mt-4 text-4xl font-semibold tracking-[-0.08em] text-zinc-950 dark:text-zinc-50">
+                  {summaryStats.total}
+                </div>
+                <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  A structured memory for bugs, regressions, and review patterns.
+                </p>
+              </div>
+              <div className="rounded-[24px] border border-zinc-200/80 bg-white/88 p-5 dark:border-zinc-800/80 dark:bg-zinc-950/72">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.26em] text-zinc-500">
+                  Use this page
+                </div>
+                <p className="mt-4 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+                  Log what failed, what changed, and what should become default behavior across the team.
+                </p>
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400"
+                >
+                  <Plus className="h-4 w-4" />
+                  Log Lesson
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {showForm && (
-          <div className="mb-8 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm animate-slide-down dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:shadow-none">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-200 mb-5">Log a New Lesson</h2>
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-4xl overflow-hidden rounded-[30px] border border-zinc-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.35)] dark:border-zinc-800/80 dark:bg-zinc-950 dark:shadow-[0_40px_120px_-40px_rgba(0,0,0,0.85)]">
+              <div className="flex items-start justify-between gap-4 border-b border-zinc-200/80 px-6 py-5 dark:border-zinc-800/80">
+                <div>
+                  <div className="section-kicker">New Entry</div>
+                  <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em] text-zinc-900 dark:text-zinc-100">
+                    Log a New Lesson
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="rounded-xl border border-zinc-200/80 p-2 text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800/80 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="max-h-[78vh] overflow-y-auto px-6 py-6">
+                <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-zinc-600 mb-1.5 uppercase tracking-wider dark:text-zinc-400">Agent</label>
@@ -263,7 +294,14 @@ export default function LessonsPage() {
                   className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-zinc-400 transition-all dark:border-zinc-700/60 dark:bg-zinc-800/60 dark:text-zinc-200 dark:placeholder-zinc-600 dark:focus:border-zinc-600"
                 />
               </div>
-              <div className="flex justify-end pt-1">
+              <div className="flex items-center justify-end gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="rounded-xl border border-zinc-200/80 px-4 py-2.5 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800/80 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+                >
+                  Cancel
+                </button>
                 <button
                   type="submit"
                   disabled={submitting || !formData.description || !formData.lesson}
@@ -273,30 +311,30 @@ export default function LessonsPage() {
                 </button>
               </div>
             </form>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Stats Summary */}
-        {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8 stagger-children">
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 opacity-0 animate-slide-up shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:shadow-none">
+        <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6 stagger-children">
+            <div className="rounded-[22px] border border-zinc-200/80 bg-white/88 p-4 opacity-0 animate-slide-up dark:border-zinc-800/70 dark:bg-zinc-900/50">
               <div className="flex items-center gap-2 mb-2">
                 <BarChart3 className="w-4 h-4 text-zinc-500 dark:text-zinc-500" />
                 <p className="text-xs text-zinc-600 uppercase tracking-wider font-medium dark:text-zinc-500">Total</p>
               </div>
-              <p className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">{stats.total}</p>
+              <p className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">{summaryStats.total}</p>
             </div>
-            <div className="rounded-xl border border-zinc-200 bg-white p-4 opacity-0 animate-slide-up shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:shadow-none">
+            <div className="rounded-[22px] border border-zinc-200/80 bg-white/88 p-4 opacity-0 animate-slide-up dark:border-zinc-800/70 dark:bg-zinc-900/50">
               <div className="flex items-center gap-2 mb-2">
                 <AlertTriangle className="w-4 h-4 text-zinc-500 dark:text-zinc-500" />
                 <p className="text-xs text-zinc-600 uppercase tracking-wider font-medium dark:text-zinc-500">Logged</p>
               </div>
-              <p className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">{stats.total}</p>
+              <p className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">{summaryStats.total}</p>
             </div>
             {SEVERITIES.map((sev) => {
               const SevIcon = severityIcons[sev];
               return (
-                <div key={sev} className="rounded-xl border border-zinc-200 bg-white p-4 opacity-0 animate-slide-up shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:shadow-none">
+                <div key={sev} className="rounded-[22px] border border-zinc-200/80 bg-white/88 p-4 opacity-0 animate-slide-up dark:border-zinc-800/70 dark:bg-zinc-900/50">
                   <div className="flex items-center gap-2 mb-2">
                     <SevIcon className={cn("w-4 h-4", {
                       "text-zinc-500 dark:text-zinc-500": sev === "low",
@@ -307,47 +345,54 @@ export default function LessonsPage() {
                     <p className="text-xs text-zinc-600 uppercase tracking-wider font-medium dark:text-zinc-500">{sev}</p>
                   </div>
                   <p className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-100">
-                    {stats.bySeverity[sev] || 0}
+                    {summaryStats.bySeverity[sev] || 0}
                   </p>
                 </div>
               );
             })}
           </div>
-        )}
 
-        {/* Filter Bar */}
-        <div className="flex flex-wrap gap-3 mb-8">
-          {[
-            { key: "agent", label: "All Agents", options: AGENTS },
-            { key: "category", label: "All Categories", options: CATEGORIES },
-            { key: "severity", label: "All Severities", options: SEVERITIES },
-          ].map(({ key, label, options }) => (
-            <select
-              key={key}
-              value={filters[key as keyof typeof filters]}
-              onChange={(e) => handleFilterChange(key, e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-zinc-400 transition-all cursor-pointer dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:text-zinc-300 dark:focus:border-zinc-700"
-            >
-              <option value="">{label}</option>
-              {options.map((o) => (
-                <option key={o} value={o}>{o}</option>
+        <section className="panel-surface mt-8 p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="section-kicker">Filter Stack</div>
+              <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em] text-zinc-950 dark:text-zinc-50">
+                Narrow the lesson stream
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {[
+                { key: "agent", label: "All Agents", options: AGENTS },
+                { key: "category", label: "All Categories", options: CATEGORIES },
+                { key: "severity", label: "All Severities", options: SEVERITIES },
+              ].map(({ key, label, options }) => (
+                <select
+                  key={key}
+                  value={filters[key as keyof typeof filters]}
+                  onChange={(e) => handleFilterChange(key, e.target.value)}
+                  className="rounded-xl border border-zinc-300/80 bg-white px-4 py-3 text-sm text-zinc-800 transition-all focus:border-emerald-500/40 focus:outline-none focus:ring-2 focus:ring-emerald-500/10 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-300 dark:focus:border-zinc-700"
+                >
+                  <option value="">{label}</option>
+                  {options.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
               ))}
-            </select>
-          ))}
-        </div>
+            </div>
+          </div>
+        </section>
 
-        {/* Lessons List */}
         {loading ? (
-          <div className="space-y-2">
+          <div className="mt-8 space-y-2">
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="rounded-xl border border-zinc-200/80 bg-zinc-50 h-16 shimmer dark:border-zinc-800/60 dark:bg-zinc-900/30"
+                className="panel-surface h-16 shimmer"
               />
             ))}
           </div>
         ) : lessons.length === 0 ? (
-          <div className="text-center py-24 animate-fade-in">
+          <div className="panel-surface mt-8 py-24 text-center animate-fade-in">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 mb-5 dark:bg-zinc-900/80 dark:border-zinc-800">
               <CheckCircle2 className="w-7 h-7 text-zinc-500 dark:text-zinc-600" strokeWidth={1.5} />
             </div>
@@ -359,21 +404,20 @@ export default function LessonsPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-3 stagger-children">
+          <div className="mt-8 space-y-3 stagger-children">
             {lessons.map((lesson) => {
               const isExpanded = expandedId === lesson.id;
 
               return (
                 <div
                   key={lesson.id}
-                  className="rounded-xl border border-zinc-200 bg-white overflow-hidden transition-all duration-200 hover:border-zinc-300 opacity-0 animate-slide-up shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:hover:border-zinc-700/60 dark:shadow-none"
+                  data-lesson-card="true"
+                  className="overflow-hidden rounded-[24px] border border-zinc-200/80 bg-white/90 opacity-0 animate-slide-up transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_50px_-40px_rgba(15,23,42,0.3)] dark:border-zinc-800/70 dark:bg-zinc-900/45 dark:hover:border-zinc-700/60"
                 >
-                  {/* Collapsed summary row */}
                   <button
                     onClick={() => setExpandedId(isExpanded ? null : lesson.id)}
-                    className="w-full px-5 py-4 text-left hover:bg-zinc-50 transition-colors dark:hover:bg-zinc-800/20"
+                    className="w-full px-5 py-5 text-left transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/20"
                   >
-                    {/* Top row: badges, timestamp */}
                     <div className="flex items-center gap-2.5 mb-2">
                       <span
                         className={cn(
@@ -416,22 +460,18 @@ export default function LessonsPage() {
                     </p>
                   </button>
 
-                  {/* Expanded detail */}
                   {isExpanded && (
-                    <div className="px-5 pb-5 pt-2 border-t border-zinc-100 space-y-5 animate-fade-in dark:border-zinc-800/50">
-                      {/* Full description */}
+                    <div className="space-y-5 border-t border-zinc-100 px-5 pb-5 pt-4 animate-fade-in dark:border-zinc-800/50">
                       <div>
                         <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1.5 font-medium">What went wrong</p>
                         <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{lesson.description}</p>
                       </div>
 
-                      {/* Full lesson */}
                       <div>
                         <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1.5 font-medium">Lesson Learned</p>
                         <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{lesson.lesson}</p>
                       </div>
 
-                      {/* Prompt/Response context */}
                       {(lesson.prompt || lesson.response) && (
                         <div>
                           <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1.5 font-medium flex items-center gap-1.5">
@@ -463,7 +503,6 @@ export default function LessonsPage() {
                         </div>
                       )}
 
-                      {/* Metadata */}
                       <div className="flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
                         <span className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800/50">Agent: {lesson.agent}</span>
                         <span className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800/50">Category: {lesson.category}</span>
@@ -480,7 +519,6 @@ export default function LessonsPage() {
                         <span className="px-2 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800/50">{formatDateTime(lesson.timestamp)}</span>
                       </div>
 
-                      {/* Delete button */}
                       <div className="flex items-center gap-3">
                         <button
                           onClick={(e) => {

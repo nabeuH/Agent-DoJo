@@ -145,7 +145,7 @@ test.describe("Lessons Page", () => {
 
     // Expanded section should show Lesson Learned label and content
     await expect(page.getByText("Lesson Learned").first()).toBeVisible();
-    await expect(page.getByText(uniqueLesson)).toBeVisible();
+    await expect(page.getByText(uniqueLesson, { exact: true })).toBeVisible();
   });
 
   test("clicking again collapses the expanded lesson", async ({
@@ -164,11 +164,11 @@ test.describe("Lessons Page", () => {
 
     // Expand
     await page.getByText(uniqueDesc).first().click();
-    await expect(page.getByText(uniqueLesson)).toBeVisible();
+    await expect(page.getByText(uniqueLesson, { exact: true })).toBeVisible();
 
     // Collapse
     await page.getByRole("button", { name: new RegExp(uniqueDesc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click();
-    await expect(page.getByText(uniqueLesson)).not.toBeVisible();
+    await expect(page.getByText(uniqueLesson, { exact: true })).not.toBeVisible();
   });
 
   test("filter by agent works", async ({
@@ -212,7 +212,7 @@ test.describe("Lessons Page", () => {
     const description = page.getByText(uniqueDesc).first();
     await expect(description).toBeVisible({ timeout: 10000 });
 
-    const card = description.locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
+    const card = description.locator("xpath=ancestor::div[@data-lesson-card='true'][1]");
 
     await description.click();
     await card.getByRole("button", { name: "Delete", exact: true }).click();

@@ -74,11 +74,11 @@ export function SessionTable({ sessions }: SessionTableProps) {
 
   if (sessions.length === 0) {
     return (
-      <div className="text-center py-20 animate-fade-in">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-100 border border-zinc-200 mb-5 dark:bg-zinc-900/80 dark:border-zinc-800">
+      <div className="panel-surface animate-fade-in py-20 text-center">
+        <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900/80">
           <Archive className="w-7 h-7 text-zinc-500 dark:text-zinc-600" strokeWidth={1.5} />
         </div>
-        <h2 className="text-lg font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+        <h2 className="mb-2 text-lg font-medium text-zinc-600 dark:text-zinc-400">
           No archived sessions
         </h2>
         <p className="text-sm text-zinc-500 dark:text-zinc-600">
@@ -89,9 +89,9 @@ export function SessionTable({ sessions }: SessionTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white animate-fade-in shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950/40 dark:shadow-none">
+    <div className="panel-surface animate-fade-in overflow-hidden">
       <table className="w-full">
-        <thead className="bg-zinc-50 border-b border-zinc-200 dark:bg-zinc-900/60 dark:border-zinc-800/60">
+        <thead className="border-b border-zinc-200/80 bg-zinc-50/90 dark:border-zinc-800/70 dark:bg-zinc-900/60">
           <tr>
             <SortHeader label="Project" sortKeyName="projectName" />
             <th className="text-left px-4 py-3.5 text-xs font-medium text-zinc-500 uppercase tracking-wider">
@@ -113,9 +113,9 @@ export function SessionTable({ sessions }: SessionTableProps) {
             <tr
               key={session.id}
               className={cn(
-                "cursor-pointer transition-colors duration-150",
-                index % 2 === 0 ? "bg-white" : "bg-zinc-50",
-                "hover:bg-zinc-100 dark:hover:bg-zinc-800/40",
+                "cursor-pointer transition-all duration-150",
+                index % 2 === 0 ? "bg-white/70" : "bg-zinc-50/80",
+                "hover:bg-emerald-50/70 dark:hover:bg-zinc-900/70",
                 "dark:bg-transparent dark:[&:nth-child(2n)]:bg-zinc-900/20"
               )}
               onClick={() => router.push(`/sessions/${session.id}`)}
@@ -127,7 +127,7 @@ export function SessionTable({ sessions }: SessionTableProps) {
                 </div>
               </td>
               <td className="px-4 py-3.5">
-                <span className="text-xs text-zinc-600 font-mono bg-zinc-100 px-1.5 py-0.5 rounded dark:text-zinc-500 dark:bg-zinc-800/50">
+                <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs font-mono text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-500">
                   {(session.id.startsWith("codex:") ? session.id.replace("codex:", "") : session.id).slice(0, 8)}
                 </span>
               </td>

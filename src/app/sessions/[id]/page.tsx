@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { useSessionsStore } from "@/stores/sessions";
-import { Header } from "@/components/header";
 import { PromptTimeline } from "@/components/prompt-timeline";
 import { CliTypeBadge, StatusBadge } from "@/components/status-indicator";
 import { formatDuration, formatTimestamp, type Session } from "@/lib/utils";
@@ -100,12 +99,11 @@ export default function SessionDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <Header />
-        <main className="max-w-5xl mx-auto px-6 py-10">
+        <main className="page-wrap max-w-6xl">
           <div className="animate-fade-in space-y-4">
             <div className="h-8 w-20 rounded-lg bg-zinc-200 shimmer dark:bg-zinc-800/50" />
-            <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 h-48 shimmer dark:border-zinc-800/60 dark:bg-zinc-900/30" />
-            <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 h-32 shimmer dark:border-zinc-800/60 dark:bg-zinc-900/30" />
+            <div className="panel-surface h-56 shimmer" />
+            <div className="panel-surface h-40 shimmer" />
           </div>
         </main>
       </div>
@@ -115,10 +113,9 @@ export default function SessionDetailPage() {
   if (!session) {
     return (
       <div className="min-h-screen">
-        <Header />
-        <main className="max-w-5xl mx-auto px-6 py-10">
-          <div className="text-center py-20 animate-fade-in">
-            <h2 className="text-lg font-medium text-zinc-600 dark:text-zinc-400 mb-3">
+        <main className="page-wrap max-w-6xl">
+          <div className="panel-surface animate-fade-in py-20 text-center">
+            <h2 className="mb-3 text-lg font-medium text-zinc-600 dark:text-zinc-400">
               Session not found
             </h2>
             <button
@@ -183,55 +180,65 @@ export default function SessionDetailPage() {
 
   return (
     <div className="min-h-screen">
-      <Header />
-      <main className="max-w-5xl mx-auto px-6 py-10">
-        {/* Back button */}
+      <main className="page-wrap max-w-6xl">
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900 transition-colors mb-8 group dark:text-zinc-500 dark:hover:text-zinc-300"
+          className="group mb-8 inline-flex items-center gap-1.5 text-sm text-zinc-600 transition-colors hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-zinc-300"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
           Back
         </button>
 
-        {/* Session header */}
-        <div className="flex items-center gap-4 mb-6 animate-fade-in">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {session.projectName}
-          </h1>
-          <CliTypeBadge cliType={session.cliType} />
-          <StatusBadge status={session.status} />
-        </div>
+        <section className="panel-surface mesh-glow relative overflow-hidden p-6 lg:p-8">
+          <div className="relative grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="animate-fade-in">
+              <div className="section-kicker">Session Detail</div>
+              <h1 className="mt-4 text-4xl font-semibold tracking-[-0.07em] text-zinc-950 dark:text-zinc-50 sm:text-5xl">
+                {session.projectName}
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+                Follow the live prompt stream, understand where this agent is running, and check whether the execution state still matches what the project needs.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <CliTypeBadge cliType={session.cliType} />
+                <StatusBadge status={session.status} />
+                <span className="rounded-full border border-zinc-200/80 bg-white/80 px-3 py-1.5 text-xs font-mono text-zinc-500 dark:border-zinc-800/80 dark:bg-zinc-950/70 dark:text-zinc-500">
+                  {session.id}
+                </span>
+              </div>
+            </div>
 
-        {/* Session metadata grid */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 mb-10 animate-slide-up shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:shadow-none">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
-            {metadataItems.map((item) => (
-              <div key={item.label} className="flex items-start gap-3">
-                <div className="mt-0.5 p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/60">
-                  <item.icon className="w-3.5 h-3.5 text-zinc-500" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs text-zinc-600 mb-0.5 dark:text-zinc-500">{item.label}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {metadataItems.map((item) => (
+                <div key={item.label} className="rounded-[22px] border border-zinc-200/80 bg-white/88 p-4 dark:border-zinc-800/80 dark:bg-zinc-950/72">
+                  <div className="flex items-center gap-2 text-zinc-500 dark:text-zinc-500">
+                    <item.icon className="h-3.5 w-3.5" />
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em]">{item.label}</p>
+                  </div>
                   <p
-                    className={`text-sm text-zinc-900 dark:text-zinc-200 ${item.mono ? "font-mono" : ""} ${item.tabular ? "tabular-nums" : ""} ${item.truncate ? "truncate" : ""}`}
+                    className={`mt-3 text-sm leading-6 text-zinc-900 dark:text-zinc-200 ${item.mono ? "font-mono" : ""} ${item.tabular ? "tabular-nums" : ""} ${item.truncate ? "truncate" : ""}`}
                     title={item.truncate ? item.value : undefined}
                   >
                     {item.value}
                   </p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Prompt timeline */}
-        <div className="animate-slide-up" style={{ animationDelay: "100ms" }}>
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-5">
-            Prompt Timeline
-          </h2>
+        <section className="mt-10 animate-slide-up" style={{ animationDelay: "100ms" }}>
+          <div className="mb-5">
+            <div className="section-kicker">Conversation</div>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.06em] text-zinc-950 dark:text-zinc-50">
+              Prompt timeline
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              Ordered from newest to oldest so you can read recent context first and still scroll back through the entire exchange.
+            </p>
+          </div>
           <PromptTimeline prompts={session.prompts || []} />
-        </div>
+        </section>
       </main>
     </div>
   );

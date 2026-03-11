@@ -22,10 +22,10 @@ function ConfigBlock({ section }: { section: ConfigSection }) {
   const lineCount = section.content.split("\n").length;
 
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white/90 overflow-hidden transition-all duration-200 hover:border-zinc-300 shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:hover:border-zinc-700/60 dark:shadow-none">
+    <div className="overflow-hidden rounded-[24px] border border-zinc-200/80 bg-white/90 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_50px_-40px_rgba(15,23,42,0.3)] dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:hover:border-zinc-700/60">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-5 py-4 hover:bg-zinc-50/80 transition-colors cursor-pointer dark:hover:bg-zinc-800/20"
+        className="flex w-full cursor-pointer items-center justify-between px-5 py-4 transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/20"
       >
         <div className="flex items-center gap-3 min-w-0">
           <ChevronRight
@@ -34,7 +34,7 @@ function ConfigBlock({ section }: { section: ConfigSection }) {
               isOpen && "rotate-90"
             )}
           />
-          <div className="p-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/60">
+          <div className="rounded-lg bg-emerald-500/10 p-1.5 dark:bg-emerald-500/10">
             <FileCode2 className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
           </div>
           <div className="text-left min-w-0">
@@ -51,7 +51,7 @@ function ConfigBlock({ section }: { section: ConfigSection }) {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 ml-3 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
+        <div className="ml-3 flex shrink-0 items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
           <span>{lineCount} lines</span>
         </div>
       </button>
@@ -81,16 +81,16 @@ function ConfigBlock({ section }: { section: ConfigSection }) {
 
 function ConfigGroupSection({ group }: { group: ConfigGroup }) {
   return (
-    <section className="rounded-[28px] border border-zinc-200/80 bg-gradient-to-br from-white to-zinc-50/60 p-6 shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/30 dark:from-zinc-900/50 dark:to-zinc-950/30 dark:shadow-none">
-      <div className="flex items-start gap-3 mb-5">
-        <div className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800/70">
+    <section className="panel-surface p-6 lg:p-8">
+      <div className="mb-5 flex items-start gap-3">
+        <div className="rounded-xl bg-emerald-500/10 p-2 dark:bg-emerald-500/10">
           <FolderTree className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
         </div>
         <div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <h3 className="text-base font-semibold tracking-[-0.03em] text-zinc-900 dark:text-zinc-100">
             {group.title}
           </h3>
-          <p className="text-sm text-zinc-600 mt-1 dark:text-zinc-500">
+          <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-500">
             {group.description}
           </p>
         </div>
@@ -109,10 +109,11 @@ export function ConfigViewer({ groups }: { groups: ConfigGroup[] }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-900 mb-1 dark:text-zinc-100">
+        <div className="section-kicker">Source Files</div>
+        <h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-zinc-900 dark:text-zinc-100">
           Shared Source Files
         </h2>
-        <p className="text-sm text-zinc-600 mb-5 font-light dark:text-zinc-500">
+        <p className="mb-5 mt-2 text-sm leading-7 text-zinc-600 dark:text-zinc-500">
           Real upstream definitions loaded from the shared `~/Agents` directory
         </p>
       </div>

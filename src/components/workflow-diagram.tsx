@@ -8,11 +8,10 @@ interface AgentNode {
   name: string;
   role: string;
   responsibilities: string[];
-  colorClass: string;
+  accentClass: string;
   borderClass: string;
   bgClass: string;
   dotClass: string;
-  hoverGlow: string;
 }
 
 const agents: AgentNode[] = [
@@ -21,11 +20,10 @@ const agents: AgentNode[] = [
     name: "User Request",
     role: "Initiator",
     responsibilities: ["Submits feature request or bug report"],
-    colorClass: "text-zinc-800 dark:text-zinc-300",
+    accentClass: "text-zinc-800 dark:text-zinc-300",
     borderClass: "border-zinc-200 dark:border-zinc-700/60",
     bgClass: "bg-zinc-50 dark:bg-zinc-800/30",
     dotClass: "bg-zinc-500",
-    hoverGlow: "hover:shadow-zinc-500/5",
   },
   {
     id: "orchestrator",
@@ -38,11 +36,10 @@ const agents: AgentNode[] = [
       "Supports parallel execution",
       "Moves completed tasks to tasks_done/",
     ],
-    colorClass: "text-emerald-600 dark:text-emerald-400",
+    accentClass: "text-emerald-600 dark:text-emerald-400",
     borderClass: "border-emerald-500/40",
     bgClass: "bg-emerald-50 dark:bg-emerald-500/5",
     dotClass: "bg-emerald-500",
-    hoverGlow: "hover:shadow-emerald-500/10",
   },
   {
     id: "architect",
@@ -53,11 +50,10 @@ const agents: AgentNode[] = [
       "Task planning and breakdown",
       "Does not write implementation code",
     ],
-    colorClass: "text-blue-600 dark:text-blue-400",
-    borderClass: "border-blue-500/40",
-    bgClass: "bg-blue-50 dark:bg-blue-500/5",
-    dotClass: "bg-blue-500",
-    hoverGlow: "hover:shadow-blue-500/10",
+    accentClass: "text-emerald-600 dark:text-emerald-300",
+    borderClass: "border-emerald-500/30",
+    bgClass: "bg-emerald-50/70 dark:bg-emerald-500/5",
+    dotClass: "bg-emerald-400",
   },
   {
     id: "backend",
@@ -68,11 +64,10 @@ const agents: AgentNode[] = [
       "Business logic implementation",
       "Does not redesign architecture",
     ],
-    colorClass: "text-amber-600 dark:text-amber-400",
-    borderClass: "border-amber-500/40",
-    bgClass: "bg-amber-50 dark:bg-amber-500/5",
-    dotClass: "bg-amber-500",
-    hoverGlow: "hover:shadow-amber-500/10",
+    accentClass: "text-zinc-800 dark:text-zinc-200",
+    borderClass: "border-zinc-300 dark:border-zinc-700/60",
+    bgClass: "bg-white dark:bg-zinc-900/40",
+    dotClass: "bg-zinc-500",
   },
   {
     id: "frontend",
@@ -83,11 +78,10 @@ const agents: AgentNode[] = [
       "Visual behavior",
       "Does not implement backend logic",
     ],
-    colorClass: "text-purple-600 dark:text-purple-400",
-    borderClass: "border-purple-500/40",
-    bgClass: "bg-purple-50 dark:bg-purple-500/5",
-    dotClass: "bg-purple-500",
-    hoverGlow: "hover:shadow-purple-500/10",
+    accentClass: "text-zinc-800 dark:text-zinc-200",
+    borderClass: "border-zinc-300 dark:border-zinc-700/60",
+    bgClass: "bg-white dark:bg-zinc-900/40",
+    dotClass: "bg-zinc-500",
   },
   {
     id: "reviewer",
@@ -97,11 +91,10 @@ const agents: AgentNode[] = [
       "Code quality validation",
       "Does not implement features",
     ],
-    colorClass: "text-cyan-600 dark:text-cyan-400",
-    borderClass: "border-cyan-500/40",
-    bgClass: "bg-cyan-50 dark:bg-cyan-500/5",
-    dotClass: "bg-cyan-500",
-    hoverGlow: "hover:shadow-cyan-500/10",
+    accentClass: "text-emerald-600 dark:text-emerald-300",
+    borderClass: "border-emerald-500/30",
+    bgClass: "bg-emerald-50/70 dark:bg-emerald-500/5",
+    dotClass: "bg-emerald-400",
   },
   {
     id: "tester",
@@ -112,11 +105,10 @@ const agents: AgentNode[] = [
       "Testing coverage",
       "Does not implement features",
     ],
-    colorClass: "text-orange-600 dark:text-orange-400",
-    borderClass: "border-orange-500/40",
-    bgClass: "bg-orange-50 dark:bg-orange-500/5",
-    dotClass: "bg-orange-500",
-    hoverGlow: "hover:shadow-orange-500/10",
+    accentClass: "text-zinc-800 dark:text-zinc-200",
+    borderClass: "border-zinc-300 dark:border-zinc-700/60",
+    bgClass: "bg-white dark:bg-zinc-900/40",
+    dotClass: "bg-zinc-500",
   },
 ];
 
@@ -129,32 +121,31 @@ function AgentCard({ agent, isExpanded, onToggle }: {
     <button
       onClick={onToggle}
       className={cn(
-        "w-full text-left rounded-xl border p-4 transition-all duration-200 hover:shadow-lg",
+        "w-full text-left rounded-[24px] border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-35px_rgba(15,23,42,0.3)]",
         agent.borderClass,
         agent.bgClass,
-        agent.hoverGlow,
         "cursor-pointer",
-        isExpanded && "ring-1 ring-zinc-700/50"
+        isExpanded && "ring-1 ring-emerald-500/40"
       )}
     >
-      <div className="flex items-center gap-3 mb-1.5">
-        <span className={cn("w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-zinc-950", agent.dotClass)} />
-        <h3 className={cn("font-semibold text-sm", agent.colorClass)}>
+      <div className="mb-1.5 flex items-center gap-3">
+        <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white dark:ring-zinc-950", agent.dotClass)} />
+        <h3 className={cn("text-sm font-semibold uppercase tracking-[0.14em]", agent.accentClass)}>
           {agent.name}
         </h3>
       </div>
-      <p className="text-xs text-zinc-500 ml-[22px] font-light">{agent.role}</p>
+      <p className="ml-[22px] text-xs uppercase tracking-[0.18em] text-zinc-500">{agent.role}</p>
 
       <div
         className={cn(
-          "overflow-hidden transition-all duration-250 ml-[22px]",
-          isExpanded ? "max-h-40 mt-3 opacity-100" : "max-h-0 opacity-0"
+          "ml-[22px] overflow-hidden transition-all duration-250",
+          isExpanded ? "mt-4 max-h-40 opacity-100" : "max-h-0 opacity-0"
         )}
       >
         <ul className="space-y-1.5">
           {agent.responsibilities.map((r, i) => (
-            <li key={i} className="text-xs text-zinc-600 flex items-start gap-2 dark:text-zinc-400">
-              <span className="text-zinc-400 mt-0.5 shrink-0 dark:text-zinc-600">--</span>
+            <li key={i} className="flex items-start gap-2 text-xs leading-6 text-zinc-600 dark:text-zinc-400">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/70" />
               {r}
             </li>
           ))}
@@ -202,9 +193,14 @@ export function WorkflowDiagram() {
   const getAgent = (id: string) => agents.find((a) => a.id === id)!;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800/70 dark:bg-zinc-900/30 dark:shadow-none">
-      <h2 className="text-lg font-semibold text-zinc-900 mb-1 dark:text-zinc-100">Development Workflow</h2>
-      <p className="text-sm text-zinc-600 mb-8 font-light dark:text-zinc-500">
+    <div className="panel-surface p-6 lg:p-8">
+      <div className="mb-8">
+        <div className="section-kicker">Execution Loop</div>
+        <h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em] text-zinc-950 dark:text-zinc-50">
+          Development Workflow
+        </h2>
+      </div>
+      <p className="mb-8 max-w-2xl text-sm leading-7 text-zinc-600 dark:text-zinc-400">
         The implementation loop from user request through orchestration, delivery, review, and test
       </p>
 
@@ -254,9 +250,9 @@ export function WorkflowDiagram() {
 
         <Arrow vertical />
 
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center">
-          <p className="text-sm font-semibold text-emerald-400">Orchestrator Finalizes</p>
-          <p className="text-xs text-zinc-500 mt-1 font-light">
+        <div className="rounded-[24px] border border-emerald-500/30 bg-emerald-500/8 p-4 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-300">Orchestrator Finalizes</p>
+          <p className="mt-1 text-xs text-zinc-500">
             Task moved to tasks_done/
           </p>
         </div>

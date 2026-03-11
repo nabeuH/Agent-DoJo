@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Header } from "@/components/header";
 import { getProjectBySlug } from "@/lib/projects";
 import { ArrowLeft, ArrowUpRight, FolderKanban } from "lucide-react";
 
@@ -19,7 +18,6 @@ export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
 
   return (
     <div className="min-h-screen">
-      <Header />
       <main className="mx-auto max-w-7xl px-6 py-10">
         <section className="relative overflow-hidden rounded-[32px] border border-zinc-200/70 bg-white/85 p-6 shadow-[0_30px_90px_-60px_rgba(16,185,129,0.4)] backdrop-blur dark:border-zinc-800/70 dark:bg-zinc-900/70">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.14),_transparent_32%),radial-gradient(circle_at_bottom_right,_rgba(99,102,241,0.12),_transparent_28%)]" />

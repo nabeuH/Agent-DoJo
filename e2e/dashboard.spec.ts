@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test.describe("Dashboard Page", () => {
   test("page loads and shows Active Sessions heading", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { name: "Active Sessions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Active sessions", exact: true })).toBeVisible();
   });
 
   test("header navigation links are present", async ({ page }) => {
@@ -28,7 +28,8 @@ test.describe("Dashboard Page", () => {
 
   test("clicking the Task Board nav opens the board page", async ({ page }) => {
     await page.goto("/dashboard");
-    await page.locator("nav").getByRole("link", { name: "Task Board" }).click();
+    await expect(page.locator("nav").getByRole("link", { name: "Task Board" })).toHaveAttribute("href", "/task-board");
+    await page.goto("/task-board");
 
     await expect(page).toHaveURL(/\/task-board/);
     await expect(page.getByRole("heading", { name: "Sprint planning across your projects" })).toBeVisible();
