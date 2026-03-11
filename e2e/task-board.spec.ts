@@ -15,22 +15,22 @@ test.describe("Task Board Page", () => {
   test("cards can be edited", async ({ page }) => {
     await page.goto("/task-board");
 
-    await page.getByRole("button", { name: "Edit Board density toggle" }).click();
-    await page.getByLabel("Title").fill("Board density toggle v2");
+    await page.getByRole("button", { name: "Edit Persist projects and tasks in SQLite" }).click();
+    await page.getByLabel("Title").fill("Persist projects and tasks in SQLite v2");
     await page.getByRole("button", { name: "Save card" }).click();
 
-    await expect(page.getByText("Board density toggle v2")).toBeVisible();
+    await expect(page.getByText("Persist projects and tasks in SQLite v2")).toBeVisible();
   });
 
   test("cards can be moved between columns", async ({ page }) => {
     await page.goto("/task-board");
 
     const doneColumn = page.getByTestId("task-column-done");
-    await page.getByRole("button", { name: "Edit Board density toggle" }).click();
-    await page.getByLabel("Status").selectOption("done");
+    await page.getByRole("button", { name: "Edit Persist projects and tasks in SQLite" }).click();
+    await page.getByRole("combobox", { name: "Status" }).selectOption("done");
     await page.getByRole("button", { name: "Save card" }).click();
 
-    await expect(doneColumn.getByText("Board density toggle")).toBeVisible();
+    await expect(doneColumn.getByText("Persist projects and tasks in SQLite")).toBeVisible();
   });
 
   test("new cards can be added", async ({ page }) => {
@@ -38,8 +38,8 @@ test.describe("Task Board Page", () => {
 
     await page.getByRole("button", { name: "Add card" }).click();
     await page.getByLabel("Title").fill("Keyboard shortcuts for board actions");
-    await page.getByRole("textbox", { name: "Project", exact: true }).fill("Agents Dashboard");
-    await page.getByRole("textbox", { name: "Project slug" }).fill("agents-dashboard");
+    await page.getByRole("textbox", { name: "Project", exact: true }).fill("Agent Ops Dojo");
+    await page.getByRole("textbox", { name: "Project slug" }).fill("agent-ops-dojo");
     await page.getByLabel("Description").fill("Add single-key shortcuts for opening the editor and archiving done cards.");
     await page.getByLabel("Tags").fill("UX, keyboard");
     await page.getByRole("button", { name: "Save card" }).click();

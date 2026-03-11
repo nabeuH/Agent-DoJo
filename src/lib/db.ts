@@ -9,12 +9,16 @@ let _db: DatabaseType | null = null;
 function getDb(): DatabaseType {
   if (_db) return _db;
 
-  const DATA_DIR = path.join(process.cwd(), "data");
+  const configuredDbPath = process.env.DASHBOARD_DB_PATH;
+  const DB_PATH = configuredDbPath
+    ? path.resolve(configuredDbPath)
+    : path.join(process.cwd(), "data", "dashboard.db");
+  const DATA_DIR = path.dirname(DB_PATH);
+
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
-  const DB_PATH = path.join(DATA_DIR, "dashboard.db");
   _db = new Database(DB_PATH);
 
   // Enable WAL mode for better concurrent read performance

@@ -9,6 +9,7 @@ import os from "os";
 const KNOWN_AGENTS = new Set(["orchestrator", "architect", "backend", "frontend", "reviewer", "tester"]);
 const LESSONS_DIR = path.join(os.homedir(), "Agents", "lessons");
 const SYNC_SCRIPT = path.join(os.homedir(), "Agents", "scripts", "sync_agents.py");
+const LESSON_SYNC_ENABLED = process.env.DISABLE_LESSON_SYNC !== "1";
 
 function syncLessonToFile(lesson: {
   agent: string;
@@ -17,6 +18,10 @@ function syncLessonToFile(lesson: {
   lesson: string;
   timestamp: string;
 }) {
+  if (!LESSON_SYNC_ENABLED) {
+    return;
+  }
+
   try {
     const agentLower = lesson.agent.toLowerCase();
     const filename = KNOWN_AGENTS.has(agentLower) ? `${agentLower}.md` : "global.md";

@@ -76,6 +76,21 @@ async function closeSessionById(request: APIRequestContext, sessionId: string) {
     data: { session_id: sessionId },
   });
   expect(res.ok()).toBeTruthy();
+
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const sessionsRes = await request.get("/api/sessions?status=closed");
+    expect(sessionsRes.ok()).toBeTruthy();
+
+    const sessions = (await sessionsRes.json()) as SessionSummary[];
+    if (sessions.some((session) => session.id === sessionId)) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+
+  throw new Error(`Timed out waiting for session ${sessionId} to appear in closed sessions`);
 }
 
 async function closeLeakedE2ESessions(

@@ -3,6 +3,12 @@ import { projects } from "@/lib/projects";
 import { ArrowRight, FolderKanban, Layers3, Radar, Sparkles } from "lucide-react";
 
 export default function ProjectsPage() {
+  const focusLanes = projects.reduce((sum, project) => sum + project.backlog.length, 0);
+  const openItems = projects.reduce(
+    (sum, project) => sum + project.backlog.reduce((projectSum, card) => projectSum + card.items.length, 0),
+    0
+  );
+
   return (
     <div className="min-h-screen">
       <main className="page-wrap max-w-6xl">
@@ -29,11 +35,11 @@ export default function ProjectsPage() {
                 <div className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">Projects</div>
               </div>
               <div className="rounded-2xl border border-zinc-200/80 bg-white/80 px-4 py-4 text-center dark:border-zinc-800/70 dark:bg-zinc-950/60">
-                <div className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">3</div>
+                <div className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">{focusLanes}</div>
                 <div className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">Focus lanes</div>
               </div>
               <div className="rounded-2xl border border-zinc-200/80 bg-white/80 px-4 py-4 text-center dark:border-zinc-800/70 dark:bg-zinc-950/60">
-                <div className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">60</div>
+                <div className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">{openItems}</div>
                 <div className="mt-1 text-xs uppercase tracking-[0.18em] text-zinc-500">Open items</div>
               </div>
             </div>

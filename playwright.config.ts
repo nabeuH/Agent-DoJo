@@ -1,4 +1,9 @@
+import os from "os";
+import path from "path";
 import { defineConfig, devices } from "@playwright/test";
+
+const E2E_PORT = 3100;
+const E2E_DB_PATH = path.join(os.tmpdir(), `agents-dashboard-e2e-${Date.now()}.db`);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -8,7 +13,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "html",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: `http://localhost:${E2E_PORT}`,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -20,8 +25,15 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    env: {
+      ...process.env,
+      PORT: String(E2E_PORT),
+      DASHBOARD_DB_PATH: E2E_DB_PATH,
+      DISABLE_CODEX_WATCHER: "1",
+      DISABLE_LESSON_SYNC: "1",
+    },
+    url: `http://localhost:${E2E_PORT}/dashboard`,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

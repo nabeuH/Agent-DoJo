@@ -18,7 +18,9 @@ app.prepare().then(() => {
   });
 
   initWebSocket(server);
-  initCodexWatcher();
+  if (process.env.DISABLE_CODEX_WATCHER !== "1") {
+    initCodexWatcher();
+  }
 
   server.listen(port, () => {
     console.log(`> Dashboard ready on http://${hostname}:${port}`);

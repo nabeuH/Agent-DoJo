@@ -24,7 +24,7 @@ type DraftCard = {
   tags: string;
 };
 
-const STORAGE_KEY = "agents-dashboard-task-board";
+const STORAGE_KEY = "agents-dashboard-task-board-v2";
 
 const priorityStyles: Record<TaskCard["priority"], string> = {
   Low: "border border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300",
@@ -64,6 +64,17 @@ function parseStoredCards(value: string | null): TaskCard[] | null {
   }
 }
 
+function mergeSeedCards(storedCards: TaskCard[]): TaskCard[] {
+  const existingIds = new Set(storedCards.map((card) => card.id));
+  const missingSeedCards = taskBoardSeed.filter((card) => !existingIds.has(card.id));
+
+  if (missingSeedCards.length === 0) {
+    return storedCards;
+  }
+
+  return [...missingSeedCards, ...storedCards];
+}
+
 function slugifyProject(value: string) {
   return value
     .toLowerCase()
@@ -82,7 +93,7 @@ export default function TaskBoardPage() {
   useEffect(() => {
     const stored = parseStoredCards(window.localStorage.getItem(STORAGE_KEY));
     if (stored) {
-      setCards(stored);
+      setCards(mergeSeedCards(stored));
     }
   }, []);
 
